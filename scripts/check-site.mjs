@@ -141,9 +141,10 @@ for (const needle of [CONTACT_EMAIL, 'reza.abbasi.uni@gmail.com'].filter(Boolean
     check((html.match(/<circle[^>]*data-star/g)?.length ?? 0) === stars, `out/index.html: the still globe should draw ${stars} stars (2 × the pairs in ${SKY_FILE})`);
     check(home.includes('Fig. 1'), 'out/index.html: the CLIP sky is not captioned as Fig. 1');
     check(home.includes('CLIP ViT-L/14'), 'out/index.html: the CLIP sky does not name the model');
-    const unsplash = (SKY.pairs ?? []).some((pair) => /(^|\.)unsplash\.com$/.test(new URL(pair.credit?.url ?? 'https://invalid').hostname));
-    const creditsLabel = unsplash ? 'Photos from Unsplash' : 'Photo credits';
-    check(home.includes(creditsLabel), `out/index.html: the photo credits ("${creditsLabel}", from ${SKY_FILE}) are missing`);
+    // Every photographer is credited by name (the heading above the names depends on where the photos come from).
+    const authors = [...new Set((SKY.pairs ?? []).map((pair) => pair.credit?.author).filter(Boolean))];
+    const uncredited = authors.filter((author) => !home.includes(author.replace(/[’‘]/g, "'").replace(/\s+/g, ' ')));
+    check(authors.length > 0 && uncredited.length === 0, `out/index.html: no photo credit for ${uncredited.join(', ') || 'any photo'} (from ${SKY_FILE})`);
     const lead = markdownText(FIGURE_SECTION.lead ?? '');
     check(!lead || home.includes(lead), `content/about.toml: section "${FIGURE_SECTION.id}": lead ("${lead}") is not on the homepage`);
     check(!/Fig\. \d/.test(lead) || html.includes('Fig. '), 'out/index.html: "Fig." and its number can be split across two lines in the lead');

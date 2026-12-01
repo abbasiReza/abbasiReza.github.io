@@ -10,7 +10,7 @@ bio = "bio.md"
 
 # Homepage sections, shown in this order below the hero.
 # A publications section can open with Fig. 1, the CLIP sky: `figure` names the data written by
-# scripts/clip-sky/make_sky.py, and `lead` is the sentence shown beside it.
+# scripts/clip-sky/make_sky.py, and `lead` is the sentence shown beside it (Markdown, like `role`).
 [[sections]]
 id = "selected"
 type = "publications"

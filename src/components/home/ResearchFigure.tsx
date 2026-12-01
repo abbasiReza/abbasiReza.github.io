@@ -2,7 +2,7 @@ import ReactMarkdown from 'react-markdown';
 import ClipSky from '@/components/home/sky/ClipSky';
 import StillGlobe from '@/components/home/sky/StillGlobe';
 import MarkdownLink from '@/components/ui/MarkdownLink';
-import { modelLabel } from '@/lib/clipSky';
+import { creditsLabel, modelLabel } from '@/lib/clipSky';
 import type { ClipSkyData, SkyCredit } from '@/lib/skyTypes';
 
 /** Each photographer once, linked to the first of their photos. */
@@ -14,15 +14,9 @@ function photographers(sky: ClipSkyData): SkyCredit[] {
   return [...seen.values()];
 }
 
-/** "Photos from Unsplash" only when every photo links there (own photos have no link). */
-function creditsLabel(credits: SkyCredit[]): string {
-  const onUnsplash = (credit: SkyCredit) => Boolean(credit.url && /(^|\.)unsplash\.com$/.test(new URL(credit.url).hostname));
-  return credits.every(onUnsplash) ? 'Photos from Unsplash' : 'Photo credits';
-}
-
 interface ResearchFigureProps {
   sky: ClipSkyData;
-  /** One sentence tying the figure to the papers below (`lead` in content/about.toml). */
+  /** One sentence tying the figure to the papers below (`lead` in content/about.toml, Markdown). */
   lead?: string;
 }
 
@@ -41,8 +35,10 @@ export default function ResearchFigure({ sky, lead }: ResearchFigureProps) {
     >
       {lead && (
         <p className="max-w-[34ch] font-serif text-[1.375rem] leading-snug text-foreground text-pretty md:col-start-1 md:row-start-1 md:mt-6 md:text-[1.5rem]">
-          {/* Keep "Fig. 1" on one line. */}
-          {lead.replace(/Fig\. (?=\d)/g, 'Fig.\u00a0')}
+          {/* Markdown like the role line, with "Fig. 1" kept on one line. */}
+          <ReactMarkdown components={{ p: ({ children }) => <>{children}</>, a: MarkdownLink }}>
+            {lead.replace(/Fig\. (?=\d)/g, 'Fig.\u00a0')}
+          </ReactMarkdown>
         </p>
       )}
       <figure className="mx-auto w-full max-w-[440px] md:col-start-2 md:row-span-2 md:row-start-1">
@@ -59,7 +55,7 @@ export default function ResearchFigure({ sky, lead }: ResearchFigureProps) {
         </p>
         <details className="mt-3 text-[0.8125rem] text-muted">
           <summary className="cursor-pointer font-mono text-[0.75rem] uppercase tracking-[0.12em] transition-colors hover:text-foreground">
-            {creditsLabel(credits)}
+            {creditsLabel(sky.pairs.map((pair) => pair.credit))}
           </summary>
           <p className="mt-2 leading-relaxed">
             By{' '}

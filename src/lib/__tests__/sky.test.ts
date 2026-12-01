@@ -12,6 +12,8 @@ import {
   pickFacingPair,
   project,
   rotate,
+  SEEN_AT,
+  sighting,
   slerp,
 } from '@/lib/sky';
 
@@ -127,6 +129,25 @@ describe('openingMix', () => {
       expect(Math.abs(openingMix(t) - previous)).toBeLessThan(0.05);
       previous = openingMix(t);
     }
+  });
+});
+
+describe('sighting', () => {
+  const entry = (shown: number, height = 440) => ({ isIntersecting: shown > 0, intersectionRatio: shown / height, shown, height });
+
+  it('lets the newest entry decide when several arrive in one callback', () => {
+    expect(sighting([entry(110), entry(440)], 800)).toEqual({ visible: true, seen: true });
+    expect(sighting([entry(440), entry(0)], 800)).toEqual({ visible: false, seen: false });
+  });
+
+  it('counts a quarter in view as visible but not yet seen, and 55% as seen', () => {
+    expect(sighting([entry(110)], 800)).toEqual({ visible: true, seen: false });
+    expect(sighting([entry(440 * SEEN_AT)], 800)).toEqual({ visible: true, seen: true });
+  });
+
+  it('counts a figure taller than the window as seen once it fills 55% of the window', () => {
+    expect(sighting([entry(250, 1000)], 400)).toEqual({ visible: true, seen: true });
+    expect(sighting([entry(200, 1000)], 400)).toEqual({ visible: true, seen: false });
   });
 });
 

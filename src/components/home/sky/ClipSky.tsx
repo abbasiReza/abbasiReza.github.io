@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { OPENING_MS, SKY, clampDt, labelAnchor, openingMix, pickFacingPair } from '@/lib/sky';
+import { OPENING_MS, SEEN_AT, SKY, clampDt, labelAnchor, openingMix, pickFacingPair, sighting } from '@/lib/sky';
 import { createScene, drawSky, geometry, place, type Ink, type Point, type SkyClientPair, type View } from './drawSky';
 
 type SkyState = 'opening' | 'turning' | 'paused' | 'still' | 'offscreen';
@@ -17,8 +17,6 @@ const TURN_PER_SECOND = (2 * Math.PI) / SKY.turnSeconds;
 const KEY_TURN = 0.15;
 const DRAG_TURN = 0.008;
 const HOVER_PX = 16;
-/** The opening waits until this much of the figure is on screen, so a visitor reading above does not miss it. */
-const SEEN_AT = 0.55;
 const FIRST_REVEAL_AFTER_MS = 600;
 const CARD_OFFSET = 64;
 const CARD_HALF = 36;
@@ -107,7 +105,8 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
       firstDraw: true,
     };
 
-    const animating = () => !s.reduced && !s.paused && s.visible;
+    // Nothing moves until the figure is seen (the opening waits for it), so until then nothing is redrawn either.
+    const animating = () => !s.reduced && !s.paused && s.visible && s.seen;
     const syncState = () => {
       const state: SkyState = s.reduced
         ? 'still'
@@ -139,12 +138,14 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
     };
 
     const reveal = (pair: number, viaKeyboard: boolean) => {
-      s.lit = pair;
       s.sinceReveal = 0;
+      if (viaKeyboard) setAnnouncement(pairs[pair].caption);
+      // The lit pair again (lit by the mouse, then picked next): its card stays as it is, a failed photo included.
+      if (pair === s.lit) return;
+      s.lit = pair;
       photoFailedRef.current = false;
       setRevealed(pair);
       setPhotoFailed(false);
-      if (viaKeyboard) setAnnouncement(pairs[pair].caption);
       const following = s.order[s.next];
       if (following !== undefined) new Image().src = pairs[following].photo;
     };
@@ -321,11 +322,18 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
     const visibility = new IntersectionObserver(
-      ([entry]) => {
-        s.visible = entry.isIntersecting;
-        const shown = entry.intersectionRect.height;
-        const wanted = SEEN_AT * Math.min(entry.boundingClientRect.height, window.innerHeight);
-        if (entry.intersectionRatio >= SEEN_AT || (entry.isIntersecting && shown >= wanted)) s.seen = true;
+      (entries) => {
+        const now = sighting(
+          entries.map((entry) => ({
+            isIntersecting: entry.isIntersecting,
+            intersectionRatio: entry.intersectionRatio,
+            shown: entry.intersectionRect.height,
+            height: entry.boundingClientRect.height,
+          })),
+          window.innerHeight,
+        );
+        s.visible = now.visible;
+        if (now.seen) s.seen = true;
         refresh();
       },
       { threshold: [0, 0.25, SEEN_AT, 0.75, 1] },
@@ -419,7 +427,8 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
         onKeyDown={onKeyDown}
         className="relative aspect-square w-full rounded-lg"
       >
-        <div className={`h-full w-full transition-opacity duration-500 ${drawn ? 'opacity-0' : ''}`}>{children}</div>
+        {/* The canvas's first frame equals this still frame, so the swap is instant: a fade would ghost the stars. */}
+        <div className={`h-full w-full ${drawn ? 'opacity-0' : ''}`}>{children}</div>
         <canvas
           ref={canvasRef}
           aria-hidden="true"

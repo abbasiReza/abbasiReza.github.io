@@ -1,6 +1,6 @@
 import path from 'path';
 import { describe, expect, it } from 'vitest';
-import { modelLabel, validateClipSky } from '@/lib/clipSky';
+import { creditsLabel, modelLabel, validateClipSky } from '@/lib/clipSky';
 import { requireJsonContent } from '@/lib/content';
 
 const F = 'demo/clip-sky.json';
@@ -102,11 +102,11 @@ describe('the committed sky data', () => {
     const others = median(
       sky.pairs.flatMap((pair, i) => sky.pairs.filter((_, j) => j !== i).map((other) => degreesBetween(pair.text, other.image))),
     );
-    const stated = [...sky.note.matchAll(/about (\d+)°/g)].map((match) => Number(match[1]));
-    const hint = `content/${F}: note: say how far a caption typically sits from its own photo and from the other photos ("about ${Math.round(own)}°", "about ${Math.round(others)}°")`;
-    expect(stated, hint).toHaveLength(2);
-    expect(Math.abs(stated[0] - own), hint).toBeLessThanOrEqual(5);
-    expect(Math.abs(stated[1] - others), hint).toBeLessThanOrEqual(5);
+    // In any order, among any other numbers: each measured angle needs a stated one within 5°.
+    const stated = [...sky.note.matchAll(/about (\d+)\s*°/g)].map((match) => Number(match[1]));
+    const hint = `content/${F}: note: say how far a caption typically sits from its own photo and from the other photos, e.g. "about ${Math.round(own)}°" and "about ${Math.round(others)}°" (the note says: ${stated.map((angle) => `${angle}°`).join(', ') || 'no angle'})`;
+    expect(stated.some((angle) => Math.abs(angle - own) <= 5), hint).toBe(true);
+    expect(stated.some((angle) => Math.abs(angle - others) <= 5), hint).toBe(true);
   });
 });
 
@@ -120,6 +120,15 @@ function median(values: number[]): number {
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
+
+describe('creditsLabel', () => {
+  it('says "Photos from Unsplash" only when every photo links to unsplash.com', () => {
+    const unsplash = (id: string) => ({ author: id, url: `https://unsplash.com/photos/${id}` });
+    expect(creditsLabel([unsplash('a'), unsplash('b')])).toBe('Photos from Unsplash');
+    expect(creditsLabel([unsplash('a'), { author: 'Own photo' }])).toBe('Photo credits');
+    expect(creditsLabel([unsplash('a'), { author: 'B', url: 'https://www.flickr.com/photos/b' }])).toBe('Photo credits');
+  });
+});
 
 describe('modelLabel', () => {
   it('labels OpenAI quickgelu weights as "OpenAI CLIP ViT-L/14"', () => {

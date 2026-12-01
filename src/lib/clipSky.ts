@@ -88,6 +88,20 @@ export function validateClipSky(
   };
 }
 
+/** The credits' heading: "Photos from Unsplash" only when every photo links there (own photos have no link). */
+export function creditsLabel(credits: SkyCredit[]): string {
+  const onUnsplash = ({ url }: SkyCredit) => {
+    if (!url) return false;
+    try {
+      return /(^|\.)unsplash\.com$/.test(new URL(url).hostname);
+    } catch (error) {
+      if (error instanceof TypeError) return false; // not a parsable URL
+      throw error;
+    }
+  };
+  return credits.length > 0 && credits.every(onUnsplash) ? 'Photos from Unsplash' : 'Photo credits';
+}
+
 /** "ViT-L-14-quickgelu" + "openai" → "OpenAI CLIP ViT-L/14"; other weights are named in brackets. */
 export function modelLabel({ model, pretrained }: Pick<ClipSkyData, 'model' | 'pretrained'>): string {
   const name = model.replace(/-quickgelu$/, '').replace(/-(\d+)$/, '/$1');

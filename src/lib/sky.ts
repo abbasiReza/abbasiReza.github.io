@@ -110,6 +110,32 @@ export function openingMix(elapsedMs: number): number {
   return easeInOutCubic((elapsedMs - OPENING_PULL_MS - OPENING_HOLD_MS) / (OPENING_MS - OPENING_PULL_MS - OPENING_HOLD_MS));
 }
 
+/** The opening starts once this share of the figure is on screen (of the window, for a figure taller than it). */
+export const SEEN_AT = 0.55;
+
+/** One IntersectionObserver report on the figure (heights in CSS px). */
+export interface Sighting {
+  isIntersecting: boolean;
+  intersectionRatio: number;
+  /** Height of the part on screen, and of the whole figure. */
+  shown: number;
+  height: number;
+}
+
+/**
+ * Whether the figure is on screen, and whether enough of it shows to start the opening. Several reports
+ * can arrive in one callback (a fast scroll while the page is busy), so the newest one decides.
+ */
+export function sighting(entries: Sighting[], windowHeight: number): { visible: boolean; seen: boolean } {
+  const latest = entries[entries.length - 1];
+  if (!latest) return { visible: false, seen: false };
+  const wanted = SEEN_AT * Math.min(latest.height, windowHeight);
+  return {
+    visible: latest.isIntersecting,
+    seen: latest.intersectionRatio >= SEEN_AT || (latest.isIntersecting && latest.shown >= wanted),
+  };
+}
+
 /** Frame time in seconds, capped so a hidden tab or a dropped frame never makes the globe jump. */
 export function clampDt(seconds: number): number {
   return Math.max(0, Math.min(MAX_FRAME_SECONDS, seconds));

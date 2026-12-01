@@ -30,9 +30,10 @@ async function scenario(name, body) {
   }
 }
 
-async function open({ width = 1280, height = 900, colorScheme = 'light', reducedMotion = 'no-preference', javaScriptEnabled = true, blockPhotos = false } = {}) {
+async function open({ width = 1280, height = 900, colorScheme = 'light', reducedMotion = 'no-preference', javaScriptEnabled = true, blockPhotos = false, init } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, colorScheme, reducedMotion, javaScriptEnabled });
   context.setDefaultTimeout(5000);
+  if (init) await context.addInitScript(init);
   const page = await context.newPage();
   const consoleErrors = [];
   const pageErrors = [];
@@ -41,6 +42,28 @@ async function open({ width = 1280, height = 900, colorScheme = 'light', reduced
   if (blockPhotos) await page.route('**/sky/*.webp', (route) => route.abort());
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   return { page, context, consoleErrors, pageErrors };
+}
+
+/** Scrolls so that this share of the figure shows at the bottom of the window. */
+const peek = (page, share) =>
+  page.evaluate(
+    ([selector, part]) => {
+      const box = document.querySelector(selector).getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + box.top + box.height * part - window.innerHeight, behavior: 'instant' });
+    },
+    [STAGE, share],
+  );
+
+/** Where a star is on the canvas (CSS px). Mirrors rotate/project in src/lib/sky.ts at its initial pitch and GLOBE_VIEW. */
+function starPoint([x0, y0, z0], yaw, box) {
+  const PITCH = 0.28;
+  const VIEW = 1.12;
+  const x = x0 * Math.cos(yaw) + z0 * Math.sin(yaw);
+  const z = -x0 * Math.sin(yaw) + z0 * Math.cos(yaw);
+  const y = y0 * Math.cos(PITCH) - z * Math.sin(PITCH);
+  const depth = y0 * Math.sin(PITCH) + z * Math.cos(PITCH);
+  const radius = Math.min(box.width, box.height) / (2 * VIEW);
+  return { x: box.x + box.width / 2 + radius * x, y: box.y + box.height / 2 - radius * y, depth };
 }
 
 const attr = (page, name) => page.locator(STAGE).getAttribute(name, { timeout: 2000 }).catch(() => null);
@@ -150,6 +173,38 @@ await scenario('read the hero first', async () => {
   await context.close();
 });
 
+await scenario('waiting to be seen', async () => {
+  // While only a sliver of the figure shows (a visitor still reading the intro), nothing moves, so nothing is redrawn.
+  const countFrames = () => {
+    window.__frames = 0;
+    const request = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => {
+      window.__frames += 1;
+      return request(callback);
+    };
+  };
+  const { page, context } = await open({ width: 1280, height: 800, init: countFrames });
+  await page.waitForTimeout(1000);
+  await peek(page, 0.25);
+  await page.waitForTimeout(500);
+  const before = await page.evaluate(() => window.__frames);
+  await page.waitForTimeout(1000);
+  const frames = (await page.evaluate(() => window.__frames)) - before;
+  check(frames < 10, `waiting to be seen: the globe redraws ${frames} times a second while nothing moves`);
+  await context.close();
+});
+
+await scenario('hand-over', async () => {
+  // The canvas's first frame is the still frame, so the swap is instant: a fade would leave ghost stars beside
+  // the moving ones when the opening starts at load (a large screen shows the figure at once).
+  const { page, context } = await open({ width: 1920, height: 1080 });
+  const still = `${STAGE} > div`;
+  await page.waitForFunction((selector) => document.querySelector(selector)?.classList.contains('opacity-0'), still);
+  const opacity = await page.evaluate((selector) => Number(getComputedStyle(document.querySelector(selector)).opacity), still);
+  check(opacity === 0, `hand-over: the still frame still shows (opacity ${opacity.toFixed(2)}) after the canvas took over`);
+  await context.close();
+});
+
 await scenario('reduced motion', async () => {
   const { page, context, consoleErrors } = await open({ reducedMotion: 'reduce' });
   await showSky(page);
@@ -214,6 +269,41 @@ await scenario('failed photo', async () => {
   const card = page.locator('[data-sky-card]');
   check((await card.count()) > 0 && !(await card.isVisible()), 'failed photo: the card is not hidden');
   check(pageErrors.length === 0, `failed photo: page errors: ${pageErrors.join(' | ')}`);
+  await context.close();
+});
+
+await scenario('failed photo, same pair again', async () => {
+  // A pair lit by the mouse can come up again as the next reveal; its failed photo must stay hidden.
+  const { page, context, pageErrors } = await open({ reducedMotion: 'reduce', blockPhotos: true });
+  await showSky(page);
+  await waitFor(page, 'data-revealed', (id) => Boolean(id), 3000);
+  await page.locator(STAGE).focus();
+  // The globe is still, so Enter walks the facing pairs in a fixed cycle: learn it.
+  const cycle = [await attr(page, 'data-revealed')];
+  for (let i = 0; i < 100; i += 1) {
+    await page.keyboard.press('Enter');
+    const id = await attr(page, 'data-revealed');
+    if (id === cycle[0]) break;
+    cycle.push(id);
+  }
+  const next = cycle[1];
+  const pair = sky.pairs.find((p) => p.id === next);
+  const box = await page.locator(`${STAGE} canvas`).boundingBox();
+  const yaw = Number(await attr(page, 'data-yaw'));
+  const star = [pair?.image, pair?.text].filter(Boolean).map((v) => starPoint(v, yaw, box)).find((p) => p.depth > 0);
+  check(Boolean(star), 'failed photo, same pair again: could not find the next pair on the near side');
+  if (star) {
+    await page.mouse.move(star.x, star.y);
+    const hovered = await waitFor(page, 'data-revealed', (id) => id === next, 1000);
+    check(hovered === next, `failed photo, same pair again: hovering the star of ${next} did not light it (got ${hovered})`);
+    await page.mouse.move(box.x + 4, box.y + 4);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+    check((await attr(page, 'data-revealed')) === next, 'failed photo, same pair again: Enter did not come back to the hovered pair');
+    const card = page.locator('[data-sky-card]');
+    check((await card.count()) > 0 && !(await card.isVisible()), 'failed photo, same pair again: the card shows a photo that failed to load');
+  }
+  check(pageErrors.length === 0, `failed photo, same pair again: page errors: ${pageErrors.join(' | ')}`);
   await context.close();
 });
 
