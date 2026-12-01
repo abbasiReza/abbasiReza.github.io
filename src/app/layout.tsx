@@ -87,7 +87,7 @@ function buildPersonJsonLd(): string {
     name: config.author.name,
     jobTitle: config.author.title,
     url: siteUrl,
-    image: `${siteUrl}/avatar.jpg`,
+    image: `${siteUrl}/avatar2.jpg`,
     affiliation: { '@type': 'CollegeOrUniversity', name: config.author.institution },
     alumniOf: pastPlaces.map((name) => ({ '@type': 'CollegeOrUniversity', name })),
     sameAs: profiles,

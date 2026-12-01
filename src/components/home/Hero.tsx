@@ -99,7 +99,7 @@ export default function Hero({ name, avatar, hero, social, emailToken, emailFall
           src={avatar}
           alt={name}
           width={320}
-          height={356}
+          height={400}
           priority
           className="h-auto w-32 rounded-[3px] border border-rule bg-card object-cover shadow-[6px_6px_0_0_var(--rule)] sm:w-40 md:w-full"
         />
