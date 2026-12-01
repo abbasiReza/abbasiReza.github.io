@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getPageConfig, getMarkdownContent, getBibtexContent } from '@/lib/content';
+import { validateCardPage } from '@/lib/validateContent';
 import { getConfig } from '@/lib/config';
 import { parseBibTeX } from '@/lib/bibtexParser';
 import DynamicPageClient, { type DynamicPageLocaleData } from '@/components/pages/DynamicPageClient';
@@ -7,7 +8,6 @@ import {
   BasePageConfig,
   PublicationPageConfig,
   TextPageConfig,
-  CardPageConfig,
 } from '@/types/page';
 
 import { Metadata } from 'next';
@@ -43,7 +43,7 @@ function loadDynamicPageData(slug: string, locale?: string): DynamicPageLocaleDa
   if (pageConfig.type === 'card') {
     return {
       type: 'card',
-      config: pageConfig as CardPageConfig,
+      config: validateCardPage(pageConfig, `${slug}.toml`),
     };
   }
 

@@ -3,10 +3,9 @@
 import { motion } from 'framer-motion';
 import { useMessages } from '@/lib/i18n/useMessages';
 
-export interface NewsItem {
-    date: string;
-    content: string;
-}
+import type { NewsItem } from '@/lib/validateContent';
+
+export type { NewsItem };
 
 interface NewsProps {
     items: NewsItem[];

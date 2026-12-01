@@ -1,6 +1,15 @@
 import fs from 'fs';
 import path from 'path';
+import { TomlError } from 'smol-toml';
 import { parseToml } from './toml';
+
+/** A content file under content/ that the site cannot use. The message names the file. */
+export class ContentError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ContentError';
+  }
+}
 
 const DEFAULT_CONTENT_DIR = 'content';
 
@@ -50,18 +59,38 @@ export function getBibtexContent(filename: string, locale?: string): string {
   return readFirstAvailableFile(filename, locale);
 }
 
+/**
+ * Parse a TOML file's text, turning syntax errors into a ContentError that names
+ * the file, line and column (shown in the GitHub Actions log when a web edit breaks a file).
+ */
+export function parseTomlOrThrow<T>(content: string, filename: string): T {
+  try {
+    return parseToml<T>(content);
+  } catch (error) {
+    if (error instanceof TomlError) {
+      const reason = error.message.split('\n')[0];
+      throw new ContentError(`content/${filename} (line ${error.line}, column ${error.column}): ${reason}`);
+    }
+    throw error;
+  }
+}
+
+/** Returns null only when the file does not exist; malformed TOML throws. */
 export function getTomlContent<T>(filename: string, locale?: string): T | null {
   const content = readFirstAvailableFile(filename, locale);
   if (!content) {
     return null;
   }
 
-  try {
-    return parseToml<T>(content);
-  } catch (error) {
-    console.error(`Error parsing TOML file ${filename}:`, error);
-    return null;
+  return parseTomlOrThrow<T>(content, filename);
+}
+
+export function requireTomlContent<T>(filename: string, locale?: string): T {
+  const data = getTomlContent<T>(filename, locale);
+  if (data === null) {
+    throw new ContentError(`content/${filename}: file not found`);
   }
+  return data;
 }
 
 export function getPageConfig<T = unknown>(pageName: string, locale?: string): T | null {

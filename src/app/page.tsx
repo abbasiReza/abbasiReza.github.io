@@ -1,5 +1,6 @@
 import { getConfig } from '@/lib/config';
-import { getMarkdownContent, getBibtexContent, getTomlContent, getPageConfig } from '@/lib/content';
+import { getMarkdownContent, getBibtexContent, getPageConfig, requireTomlContent } from '@/lib/content';
+import { validateCardPage, validateNews, type NewsItem } from '@/lib/validateContent';
 import { parseBibTeX } from '@/lib/bibtexParser';
 import HomePageClient, { type HomePageLocaleData } from '@/components/home/HomePageClient';
 import { Publication } from '@/types/publication';
@@ -16,11 +17,6 @@ interface SectionConfig {
   content?: string;
   publications?: Publication[];
   items?: NewsItem[];
-}
-
-interface NewsItem {
-  date: string;
-  content: string;
 }
 
 type PageData =
@@ -49,11 +45,10 @@ function processSections(sections: SectionConfig[], locale?: string): SectionCon
         };
       }
       case 'list': {
-        const newsData = section.source ? getTomlContent<{ news: NewsItem[] }>(section.source, locale) : null;
-        return {
-          ...section,
-          items: newsData?.news || [],
-        };
+        const items = section.source
+          ? validateNews(requireTomlContent(section.source, locale), section.source)
+          : [];
+        return { ...section, items };
       }
       default:
         return section;
@@ -112,7 +107,7 @@ function loadPageDataForLocale(locale: string | undefined): HomePageLocaleData {
           return {
             type: 'card',
             id: item.target,
-            config: pageConfig as CardPageConfig,
+            config: validateCardPage(rawConfig, `${item.target}.toml`),
           } as PageData;
         }
 
