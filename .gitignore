@@ -44,3 +44,6 @@ next-env.d.ts
 .wrangler
 # rtk/vitest json reports
 /.vitest/
+
+# screenshots from npm run shots
+/screenshots/

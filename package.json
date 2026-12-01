@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "node scripts/check-site.mjs"
+    "check": "node scripts/check-site.mjs",
+    "cv:pdf": "node scripts/make-cv-pdf.mjs",
+    "og": "node scripts/make-og.mjs",
+    "shots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.4",

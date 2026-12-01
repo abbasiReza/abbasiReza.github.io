@@ -5,6 +5,7 @@
  * Scans every HTML page and every RSC payload (.txt) that Next.js writes, prints each
  * failed assertion, and exits 1 if any failed. Run after `npm run build`.
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -120,6 +121,27 @@ for (const needle of ['UNPUBLISHED-TITLE', 'Jiale Liu', 'University of Example']
   const html = raw.get('index.html') ?? '';
   check(html.includes('role="meter"'), 'out/index.html: the binding demo has no role="meter"');
   check(pageText('index.html').includes('ViT-L/14'), 'out/index.html: the binding demo does not name the model (ViT-L/14)');
+}
+
+// --- Generated assets: social preview image and the CV PDF (made from the /cv/ page) ---
+check(existsSync(join(OUT, 'og.jpg')), 'out/og.jpg does not exist (run npm run og)');
+{
+  const pdf = join(OUT, 'assets/pdf/Reza_Abbasi_CV.pdf');
+  check(existsSync(pdf), 'out/assets/pdf/Reza_Abbasi_CV.pdf does not exist (run npm run cv:pdf)');
+  if (existsSync(pdf)) {
+    try {
+      const text = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8' });
+      check(text.includes('EPFL'), 'the CV PDF does not mention EPFL (stale PDF?)');
+      check(!/gmail/i.test(text), 'the CV PDF contains a Gmail address');
+      check(!text.includes('UNPUBLISHED-TITLE'), 'the CV PDF mentions the unpublished UNPUBLISHED-TITLE paper');
+    } catch (error) {
+      if (error.code === 'ENOENT') {
+        console.warn('check-site: pdftotext not installed; skipping the CV PDF text checks');
+      } else {
+        throw error;
+      }
+    }
+  }
 }
 
 // --- Pages and search-engine files exist ---

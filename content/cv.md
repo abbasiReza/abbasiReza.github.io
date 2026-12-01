@@ -24,7 +24,7 @@ With Hossein Mohammad-Rahimi. Self-supervised learning for dental diagnosis: cla
 
 ## Publications
 
-Ten papers, including CVPR 2025, ECCV 2024, TMLR and ECAI 2024. Full list on the [Publications](/publications/) page.
+Ten papers, including CVPR 2025, ECCV 2024, TMLR and ECAI 2024. Full list at [abbasireza.github.io/publications](https://abbasireza.github.io/publications/).
 
 ## Teaching
 
