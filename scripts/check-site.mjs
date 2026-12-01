@@ -92,6 +92,15 @@ for (const needle of ['reza.abbasi@epfl.ch', 'reza.abbasi.uni@gmail.com']) {
   check(!/picsum\.photos|images\.unsplash\.com|<img[^>]+src="https?:/.test(html), 'out/index.html loads images from another site');
 }
 
+// --- Reza's order: me first, then the CLIP sky, then the research ---
+{
+  const html = raw.get('index.html') ?? '';
+  const me = html.indexOf('id="hero-name"');
+  const sky = html.indexOf('data-clip-sky');
+  const research = html.indexOf('data-card="selected"');
+  check(me > -1 && sky > me && research > sky, 'out/index.html: the order should be the hero (me), then the CLIP sky, then Selected research');
+}
+
 // --- Reza's content (spec: plan/2026-12-01-site-redesign.md, publication table) ---
 const PUBLICATION_TITLES = [
   'CLIP Under the Microscope: A Fine-Grained Analysis of Multi-Object Representation',

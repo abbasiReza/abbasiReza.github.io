@@ -930,5 +930,5 @@
       ]
     }
   ],
-  "note": "Each star is a photo or a caption. OpenAI's [CLIP](https://arxiv.org/abs/2103.00020) ViT-L/14 maps both onto a sphere in a high-dimensional space, but keeps photos and captions in separate regions: the [modality gap](https://arxiv.org/abs/2203.02053) that the opening shows closing. Removing each kind's average and keeping the three main directions gives this globe, where a caption tends to land far closer to its own photo than to the other photos. The 48 photos were picked and the captions written by hand, so CLIP chose neither."
+  "note": "Each star is a photo or a caption. OpenAI's [CLIP](https://arxiv.org/abs/2103.00020) ViT‑L/14 maps both onto a sphere in a high-dimensional space, but keeps photos and captions in separate regions: the [modality gap](https://arxiv.org/abs/2203.02053) that the opening shows closing. Removing each kind's average and keeping the three main directions gives this globe, where a caption tends to land far closer to its own photo than to the other photos. The 48 photos were picked and the captions written by hand, so CLIP chose neither."
 }

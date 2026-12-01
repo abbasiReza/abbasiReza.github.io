@@ -1,9 +1,7 @@
+import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import EmailLink from '@/components/ui/EmailLink';
-import ClipSky from '@/components/home/sky/ClipSky';
-import NightLink from '@/components/home/sky/NightLink';
-import StillGlobe from '@/components/home/sky/StillGlobe';
-import SkyNote from '@/components/home/SkyNote';
+import MarkdownLink from '@/components/ui/MarkdownLink';
 import type { SiteConfig } from '@/lib/config';
 import type { ClipSkyData } from '@/lib/skyTypes';
 
@@ -16,6 +14,7 @@ export interface HeroContent {
 
 interface HeroProps {
   name: string;
+  avatar: string;
   hero: HeroContent;
   social: Omit<SiteConfig['social'], 'email'>;
   emailToken?: string;
@@ -23,72 +22,78 @@ interface HeroProps {
 }
 
 const linkClass =
-  'underline decoration-1 underline-offset-[5px] decoration-night-ink/35 transition-colors hover:text-night-coral hover:decoration-night-coral';
+  'underline decoration-1 underline-offset-[5px] decoration-neutral-300 transition-colors hover:text-accent hover:decoration-accent';
 
 function asUrl(value: string | string[] | undefined): string | undefined {
   return typeof value === 'string' && value.trim() ? value : undefined;
 }
 
-/** The homepage's dark hero band: who Reza is on the left, the CLIP sky on the right. */
-export default function Hero({ name, hero, social, emailToken, emailFallback }: HeroProps) {
+/** The top of the homepage: who Reza is, where they study, and what they work on, beside the portrait. */
+export default function Hero({ name, avatar, hero, social, emailToken, emailFallback }: HeroProps) {
   const links: Array<{ label: string; href: string }> = [
     { label: 'CV', href: '/cv/' },
     { label: 'Scholar', href: asUrl(social.google_scholar) ?? '' },
     { label: 'GitHub', href: asUrl(social.github) ?? '' },
     { label: 'LinkedIn', href: asUrl(social.linkedin) ?? '' },
   ].filter((link) => link.href);
-  const stars = hero.sky.pairs.length * 2;
-  const label = `A globe of ${stars} stars: ${hero.sky.pairs.length} photos and their captions, placed on a sphere by CLIP ViT-L/14.`;
 
   return (
-    <section aria-labelledby="hero-name" data-clip-sky className="night-band">
-      <div className="mx-auto grid max-w-[1040px] items-center gap-2 px-4 pb-8 pt-4 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] md:gap-10 md:pb-10 md:pt-8">
-        <div className="order-2 min-w-0 md:order-1">
-          <div className="font-mono text-[0.8125rem] uppercase tracking-[0.14em] text-night-muted">
-            <ReactMarkdown components={{ p: ({ children }) => <p>{children}</p>, a: NightLink }}>
-              {hero.roleMarkdown}
-            </ReactMarkdown>
-          </div>
-          <h1
-            id="hero-name"
-            className="mt-4 font-serif text-[clamp(2.6rem,6vw,4.25rem)] font-semibold leading-[1.02] tracking-[-0.02em] text-night-ink"
-          >
-            {name}
-          </h1>
-          {/* Serif on purpose: the tagline is the page's largest text (its LCP element), and the serif face is the preloaded one. */}
-          <p className="mt-5 max-w-[38ch] font-serif text-[1.25rem] leading-snug text-night-soft text-pretty md:text-[1.4rem]">
-            {hero.tagline}
-          </p>
-          <ul
-            className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 font-mono text-[0.8125rem] uppercase tracking-[0.12em] text-night-ink"
-            aria-label="Contact and profiles"
-          >
-            {emailToken && emailFallback && (
-              <li>
-                <EmailLink token={emailToken} fallbackText={emailFallback} className={linkClass} />
-              </li>
-            )}
-            {links.map((link) => (
-              <li key={link.label}>
-                <a
-                  href={link.href}
-                  className={linkClass}
-                  {...(link.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
+    <section
+      aria-labelledby="hero-name"
+      className="grid items-start gap-8 pb-10 pt-8 md:grid-cols-[minmax(0,1fr)_260px] md:gap-14 md:pb-10 md:pt-10 lg:grid-cols-[minmax(0,1fr)_280px]"
+    >
+      <div className="min-w-0">
+        <h1
+          id="hero-name"
+          className="font-serif text-[clamp(2.4rem,5vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.022em] text-foreground"
+        >
+          {name}
+        </h1>
+        <div className="mt-3 text-lg leading-snug text-foreground md:text-xl">
+          <ReactMarkdown components={{ p: ({ children }) => <p>{children}</p>, a: MarkdownLink }}>
+            {hero.roleMarkdown}
+          </ReactMarkdown>
         </div>
-
-        <figure className="order-1 mx-auto w-full max-w-[460px] md:order-2">
-          <ClipSky pairs={hero.sky.pairs.map(({ id, caption, photo, image, text }) => ({ id, caption, photo, image, text }))}>
-            <StillGlobe data={hero.sky} label={label} />
-          </ClipSky>
-        </figure>
+        {/* Serif on purpose: on a phone this is the largest text (the LCP element), and the serif face is preloaded. */}
+        <p className="mt-5 max-w-[46ch] font-serif text-[1.25rem] leading-snug text-foreground text-pretty md:text-[1.35rem]">
+          {hero.tagline}
+        </p>
+        <div className="mt-4 max-w-[62ch] space-y-3 text-neutral-700 text-pretty">
+          <ReactMarkdown components={{ a: MarkdownLink }}>{hero.bioMarkdown}</ReactMarkdown>
+        </div>
+        <ul
+          className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 font-mono text-[0.8125rem] uppercase tracking-[0.12em]"
+          aria-label="Contact and profiles"
+        >
+          {emailToken && emailFallback && (
+            <li>
+              <EmailLink token={emailToken} fallbackText={emailFallback} className={linkClass} />
+            </li>
+          )}
+          {links.map((link) => (
+            <li key={link.label}>
+              <a
+                href={link.href}
+                className={linkClass}
+                {...(link.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
-      <SkyNote data={hero.sky} />
+
+      <figure className="order-first md:order-none">
+        <Image
+          src={avatar}
+          alt={name}
+          width={320}
+          height={400}
+          priority
+          className="h-auto w-32 rounded-[3px] border border-rule bg-card object-cover shadow-[6px_6px_0_0_var(--rule)] sm:w-40 md:w-full"
+        />
+      </figure>
     </section>
   );
 }

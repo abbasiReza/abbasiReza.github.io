@@ -44,7 +44,7 @@ npm run check:sky    # browser check of the homepage CLIP sky (turning, reveals,
 
 ### The CLIP sky
 
-The globe at the top of the homepage shows 48 photos and their captions as stars on a sphere,
+The globe in the dark band below the intro on the homepage shows 48 photos and their captions as stars on a sphere,
 placed by OpenAI CLIP ViT-L/14. The browser only draws it; the positions are computed offline
 with Python via [uv](https://docs.astral.sh/uv/):
 

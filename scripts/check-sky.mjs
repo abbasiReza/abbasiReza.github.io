@@ -61,8 +61,12 @@ async function yawSteady(page, ms) {
   return before !== null && before === (await attr(page, 'data-yaw'));
 }
 
+/** The sky sits below the hero: bring it into view (the opening plays when it is first seen). */
+const showSky = (page) => page.locator(STAGE).scrollIntoViewIfNeeded();
+
 await scenario('desktop', async () => {
   const { page, context, consoleErrors } = await open();
+  await showSky(page);
   check((await waitFor(page, 'data-state', (s) => s === 'opening', 3000)) === 'opening', 'desktop: the sky does not start with its opening');
   check((await waitFor(page, 'data-state', (s) => s === 'turning', 6000)) === 'turning', 'desktop: the opening does not hand over to turning within 6 s');
   check(!(await yawSteady(page, 1000)), 'desktop: the globe does not turn');
@@ -100,15 +104,25 @@ await scenario('desktop', async () => {
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   check((await waitFor(page, 'data-state', (s) => s === 'offscreen', 1500)) === 'offscreen', 'off-screen: the sky keeps running when scrolled away');
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await showSky(page);
   check((await waitFor(page, 'data-state', (s) => s === 'turning', 1500)) === 'turning', 'off-screen: the sky does not resume when scrolled back');
 
   check(consoleErrors.length === 0, `desktop: console errors: ${consoleErrors.join(' | ')}`);
   await context.close();
 });
 
+await scenario('first screen', async () => {
+  // Reza's order puts the sky under the intro; a slice of it should still invite the scroll.
+  const { page, context } = await open({ width: 1280, height: 800 });
+  const box = await page.locator(STAGE).boundingBox();
+  const visible = box ? Math.round(800 - box.y) : 0;
+  check(visible >= 120, `1280×800: only ${visible} px of the globe shows in the first screen (want ≥ 120)`);
+  await context.close();
+});
+
 await scenario('reduced motion', async () => {
   const { page, context, consoleErrors } = await open({ reducedMotion: 'reduce' });
+  await showSky(page);
   check((await waitFor(page, 'data-state', (s) => s === 'still', 2000)) === 'still', 'reduced motion: the state is not "still"');
   check(await yawSteady(page, 1500), 'reduced motion: the globe turns');
   check(Boolean(await waitFor(page, 'data-revealed', (id) => Boolean(id), 2000)), 'reduced motion: no pair is shown');
@@ -125,6 +139,9 @@ await scenario('no JavaScript', async () => {
 
 await scenario('390 px', async () => {
   const { page, context, consoleErrors } = await open({ width: 390, height: 844 });
+  check((await waitFor(page, 'data-state', (s) => s === 'offscreen', 2000)) === 'offscreen', '390 px: the sky runs while still below the fold');
+  await showSky(page);
+  check((await waitFor(page, 'data-state', (s) => s === 'opening', 2000)) === 'opening', '390 px: the opening does not play when the sky comes into view');
   await waitFor(page, 'data-state', (s) => s === 'turning', 7000);
   check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) === 0, '390 px: horizontal overflow');
   const canvas = page.locator(`${STAGE} canvas`);
@@ -158,6 +175,7 @@ await scenario('resize', async () => {
 
 await scenario('failed photo', async () => {
   const { page, context, pageErrors } = await open({ blockPhotos: true });
+  await showSky(page);
   await waitFor(page, 'data-revealed', (id) => Boolean(id), 10000);
   await page.waitForTimeout(500);
   const card = page.locator('[data-sky-card]');
