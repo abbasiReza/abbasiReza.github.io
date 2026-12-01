@@ -8,6 +8,8 @@ export interface SiteConfig {
     title: string;
     description: string;
     favicon: string;
+    /** Canonical origin, e.g. https://abbasireza.github.io (used for sitemap, robots and social cards). */
+    url?: string;
     last_updated?: string;
   };
   author: {
@@ -119,4 +121,11 @@ export function getConfig(locale?: string): SiteConfig {
     console.error('Error loading config:', error);
     throw new Error('Failed to load configuration');
   }
+}
+
+const DEFAULT_SITE_URL = 'https://abbasireza.github.io';
+
+/** The site origin without a trailing slash. */
+export function getSiteUrl(config: SiteConfig): string {
+  return (config.site.url || DEFAULT_SITE_URL).replace(/\/+$/, '');
 }

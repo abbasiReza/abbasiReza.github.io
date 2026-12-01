@@ -1,5 +1,3 @@
-I am a PhD student at the School of Science, University of Example, advised by [Prof. Advisor One](https://example.com) and [Dr. Advisor Two](https://example.com).
+I work on models that learn one shared representation from many modalities and can move between them.
 
-Prior to this, I obtained a BSc degree with First Class Honours in Natural Science from the University of Example.
-
-My current research focuses on investigating the mathematical principles of natural philosophy.
+Before EPFL, I did my MSc at Sharif University of Technology with [Mohammad Hossein Rohban](https://sharif.ir/~rohban/) and Mahdieh Soleymani Baghshah, studying where vision-language models like CLIP break on compositional and multi-object scenes (CVPR 2025, ECCV 2024).

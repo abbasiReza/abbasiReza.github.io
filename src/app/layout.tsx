@@ -5,7 +5,9 @@ import Navigation from '@/components/layout/Navigation';
 import Footer from '@/components/layout/Footer';
 import { ThemeProvider } from '@/components/ui/ThemeProvider';
 import { LocaleProvider } from '@/components/ui/LocaleProvider';
-import { getConfig } from '@/lib/config';
+import { getConfig, getSiteUrl } from '@/lib/config';
+import { getTomlContent } from '@/lib/content';
+import { validateTimeline } from '@/lib/validateContent';
 import { getRuntimeI18nConfig } from '@/lib/i18n/config';
 
 // Fonts are downloaded at build time and served from this site (no runtime requests to Google).
@@ -34,30 +36,64 @@ const mono = IBM_Plex_Mono({
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = getConfig();
-  const runtimeI18n = getRuntimeI18nConfig(config.i18n);
-  const openGraphLocale = runtimeI18n.defaultLocale === 'zh' ? 'zh_CN' : 'en_US';
+  const siteUrl = getSiteUrl(config);
+  const title = config.site.title;
+  const description = config.site.description;
 
   return {
+    metadataBase: new URL(siteUrl),
     title: {
-      default: config.site.title,
-      template: `%s | ${config.site.title}`,
+      default: title,
+      template: `%s · ${title}`,
     },
-    description: config.site.description,
-    keywords: [config.author.name, 'PhD', 'Research', config.author.institution],
-    authors: [{ name: config.author.name }],
+    description,
+    keywords: [config.author.name, config.author.institution, 'multimodal representation learning', 'computer vision'],
+    authors: [{ name: config.author.name, url: siteUrl }],
     creator: config.author.name,
-    publisher: config.author.name,
     icons: {
       icon: config.site.favicon,
     },
     openGraph: {
       type: 'website',
-      locale: openGraphLocale,
-      title: config.site.title,
-      description: config.site.description,
-      siteName: `${config.author.name}'s Academic Website`,
+      locale: 'en_US',
+      url: siteUrl,
+      siteName: title,
+      title,
+      description,
+      images: [{ url: '/og.jpg', width: 1200, height: 630, alt: `${title}: ${description}` }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: ['/og.jpg'],
     },
   };
+}
+
+/** schema.org Person for search engines. Deliberately has no email. */
+function buildPersonJsonLd(): string {
+  const config = getConfig();
+  const siteUrl = getSiteUrl(config);
+  const timeline = getTomlContent<unknown>('timeline.toml');
+  const pastPlaces = timeline ? validateTimeline(timeline, 'timeline.toml').slice(1).map((item) => item.place) : [];
+  const profiles = [config.social.google_scholar, config.social.github, config.social.linkedin].filter(
+    (value): value is string => typeof value === 'string' && value.length > 0,
+  );
+
+  const person = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: config.author.name,
+    jobTitle: config.author.title,
+    url: siteUrl,
+    image: `${siteUrl}/avatar.jpg`,
+    affiliation: { '@type': 'CollegeOrUniversity', name: config.author.institution },
+    alumniOf: pastPlaces.map((name) => ({ '@type': 'CollegeOrUniversity', name })),
+    sameAs: profiles,
+  };
+  // "<" is escaped so the JSON can never close the surrounding <script>.
+  return JSON.stringify(person).replace(/</g, '\\u003c');
 }
 
 function buildLocaleBootstrapScript(config: ReturnType<typeof getRuntimeI18nConfig>): string {
@@ -130,6 +166,7 @@ export default function RootLayout({
     >
       <head>
         <link rel="icon" href={config.site.favicon} type="image/svg+xml" />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: buildPersonJsonLd() }} />
         <script
           dangerouslySetInnerHTML={{
             __html: `

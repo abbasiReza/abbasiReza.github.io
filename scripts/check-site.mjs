@@ -37,6 +37,7 @@ function visibleText(html) {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#x27;|&#39;/g, "'")
+    .replace(/[’‘]/g, "'")
     .replace(/\s+/g, ' ');
 }
 
@@ -76,6 +77,47 @@ for (const needle of ['reza.abbasi@epfl.ch', 'reza.abbasi.uni@gmail.com']) {
   for (const needle of ['Multimodal representation learning at EPFL.', 'PhD student at EPFL, advised by']) {
     check(home.includes(needle), `out/index.html: visible text is missing "${needle}"`);
   }
+}
+
+// --- Reza's content (spec: plan/2026-12-01-site-redesign.md, publication table) ---
+const PUBLICATION_TITLES = [
+  'CLIP Under the Microscope: A Fine-Grained Analysis of Multi-Object Representation',
+  'Deciphering the Role of Representation Disentanglement: Investigating Compositional Generalization in CLIP Models',
+  'GABInsight: Exploring Gender-Activity Binding Bias in Vision-Language Models',
+  'Attention Overlap Is Responsible for The Entity Missing Problem in Text-to-image Diffusion Models!',
+  'Artificial intelligence for detection of external cervical resorption using label-efficient self-supervised learning method',
+  'A hierarchical deep learning approach for diagnosing impacted canine-induced root resorption via cone-beam computed tomography',
+  'Deep learning for dentomaxillofacial cone-beam computed tomography image quality enhancement: A pilot study',
+  "Analyzing CLIP's Performance Limitations in Multi-Object Scenarios: A Controlled High-Resolution Study",
+  'Language Plays a Pivotal Role in the Object-Attribute Compositional Generalization of CLIP',
+  'Spuriosity Rankings for Free: A Simple Framework for Last Layer Retraining Based on Object Detection',
+];
+
+{
+  const publications = pageText('publications/index.html');
+  for (const title of PUBLICATION_TITLES) {
+    check(publications.includes(title), `out/publications/index.html is missing the paper "${title}"`);
+  }
+  for (const needle of ['ICCV 2023', 'Oral', '* Equal contribution']) {
+    check(publications.includes(needle), `out/publications/index.html: visible text is missing "${needle}"`);
+  }
+}
+
+// --- Nothing unpublished, nothing left over from the PRISM demo ---
+for (const needle of ['UNPUBLISHED-TITLE', 'Jiale Liu', 'University of Example']) {
+  const hits = filesContaining(needle);
+  check(hits.length === 0, `"${needle}" appears in: ${hits.join(', ')}`);
+}
+
+// --- Homepage shows exactly the four selected papers ---
+{
+  const cards = (raw.get('index.html') ?? '').match(/data-card="selected"/g)?.length ?? 0;
+  check(cards === 4, `out/index.html has ${cards} selected-research cards, expected 4`);
+}
+
+// --- Pages and search-engine files exist ---
+for (const path of ['projects/index.html', 'cv/index.html', 'sitemap.xml', 'robots.txt']) {
+  check(existsSync(join(OUT, path)), `out/${path} does not exist`);
 }
 
 if (failures.length > 0) {

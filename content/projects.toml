@@ -1,0 +1,24 @@
+type = "card"
+title = "Projects"
+description = "Code from my research and side projects."
+
+[[items]]
+title = "Histopathology retrieval with CLIP"
+subtitle = "Medical image retrieval"
+content = "Trained a CLIP model for histopathology image retrieval, using ChatGPT to condense medical reports into short descriptions paired with the images."
+link = "https://github.com/abbasiReza/CLIP-Histopathology-Image-Retrieval"
+tags = ["CLIP", "Retrieval", "Medical imaging"]
+
+[[items]]
+title = "Composed image retrieval with CLIP"
+subtitle = "Vision-language"
+content = "Uses CLIP's image and text encoders as backbones, trained with a contrastive objective, to retrieve images from a reference image plus a text modification."
+link = "https://github.com/abbasiReza/CIRR_CLIP"
+tags = ["CLIP", "Retrieval"]
+
+[[items]]
+title = "CLIP on compositional out-of-distribution data"
+subtitle = "Evaluation"
+content = "Evaluations of large vision-language models on compositional benchmarks, mapping where they generalize and where they fail."
+link = "https://github.com/abbasiReza/Evaluation-of-CLIP-Models-on-Compositional"
+tags = ["CLIP", "Compositionality", "Evaluation"]

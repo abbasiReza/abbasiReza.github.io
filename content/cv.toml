@@ -1,3 +1,4 @@
 type = "text"
 title = "CV"
 source = "cv.md"
+pdf = "/assets/pdf/Reza_Abbasi_CV.pdf"

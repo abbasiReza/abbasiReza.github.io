@@ -1,4 +1,4 @@
 type = "publication"
 title = "Publications"
-description = "A collection of my research work."
+description = "Conference, journal and workshop papers, newest first."
 source = "publications.bib"

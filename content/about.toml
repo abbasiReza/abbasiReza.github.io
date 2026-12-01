@@ -4,22 +4,23 @@ title = "About"
 # The top of the homepage. `bio` names a Markdown file in content/.
 [hero]
 headline = "Multimodal representation learning at EPFL."
-role = "PhD student at EPFL, advised by [Amir Zamir](https://vilab.epfl.ch/zamir/) (VILAB)"
+role = "PhD student at EPFL, advised by [Amir Zamir](https://vilab.epfl.ch/zamir/) ([VILAB](https://vilab.epfl.ch/))"
 bio = "bio.md"
 
 # Homepage sections, shown in this order below the hero.
 [[sections]]
-id = "featured_publications"
+id = "selected"
 type = "publications"
-title = "Selected Publications"
+title = "Selected research"
 filter = "selected"
-limit = 5
+limit = 4
 
 [[sections]]
 id = "news"
 type = "list"
 title = "News"
 source = "news.toml"
+limit = 5
 
 [[sections]]
 id = "education"

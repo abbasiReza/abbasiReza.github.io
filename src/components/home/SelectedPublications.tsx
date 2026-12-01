@@ -58,7 +58,7 @@ export default function SelectedPublications({ publications, title = 'Selected r
             <h3 className="mt-2 font-serif text-[1.375rem] font-semibold leading-snug text-foreground">
               <FormattedBibTeXText nodes={pub.titleNodes} fallback={pub.title} />
             </h3>
-            {pub.description && <p className="mt-2 line-clamp-2 text-neutral-700">{pub.description}</p>}
+            {pub.description && <p className="mt-2 line-clamp-4 text-neutral-700">{pub.description}</p>}
             <p className="mt-3 text-[0.875rem] leading-relaxed text-muted">
               <AuthorList authors={pub.authors} />
             </p>

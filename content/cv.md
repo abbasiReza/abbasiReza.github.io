@@ -1,26 +1,37 @@
+**Reza Abbasi** · PhD student, EPFL · [abbasireza.github.io](https://abbasireza.github.io) · [Google Scholar](https://scholar.google.com/citations?user=B_lX57gAAAAJ) · [GitHub](https://github.com/abbasiReza)
+
 ## Education
 
-**The University of Example**, PhD in Natural Science, *2025 - Present*
-- Research focus: Mathematical Principles of Natural Philosophy
-- Supervisor: Prof. Advisor One and Dr. Advisor Two
+### PhD, EPFL · 2026–present
+Visual Intelligence and Learning Lab (VILAB), advised by Amir Zamir. Lausanne, Switzerland.
 
-**The University of Example**, BSc in Natural Science, *2021 - 2025*
-- Graduated with First Class Honours
+### MSc in Computer Engineering, Sharif University of Technology · 2021–2024
+GPA 4.00/4.00. Thesis: *Medical Image Retrieval with Self-Supervised Models*. Advisor: Mohammad Hossein Rohban.
 
-## Experience
+### BSc in Computer Engineering, Isfahan University of Technology · 2016–2020
+Advisor: Hossein Falsafain.
 
-**Example Role**
-Company/Institution
-*2023 - 2024*
-- Description of key responsibilities and achievements.
-- Utilized skills to solve problems.
+## Research experience
+
+### Research Assistant, Sharif University of Technology · Jan 2022 – Sep 2024
+With Mohammad Hossein Rohban (Robust and Interpretable Machine Learning Lab). Developed and analysed models for pattern-recognition problems in vision-language and medical imaging; mentored eight undergraduate students through project planning, implementation and analysis.
+
+### Research Assistant, Sharif University of Technology · Sep 2022 – Sep 2024
+With Mahdieh Soleymani Baghshah. Evaluated multimodal representation models, designing and running extensive experiments on their capabilities.
+
+### Research collaboration, Shahid Beheshti University · Mar 2022 – Apr 2024
+With Hossein Mohammad-Rahimi. Self-supervised learning for dental diagnosis: classification and segmentation of dental imaging datasets.
+
+## Publications
+
+Ten papers, including CVPR 2025, ECCV 2024, TMLR and ECAI 2024. Full list on the [Publications](/publications/) page.
+
+## Teaching
+
+- Teaching Assistant, Artificial Intelligence, Sharif University of Technology, 2022–2023 (Mahdieh Soleymani Baghshah)
+- Teaching Assistant, Machine Learning, Sharif University of Technology, 2022–2023 (Ali Sharifi-Zarchi)
+- Teaching Assistant, Data Warehouse and Database Lab, Isfahan University of Technology, 2020 (Alireza Basiri)
 
 ## Skills
 
-- **Programming:** Python, C++, MATLAB, LaTeX
-- **Data Analysis:** Pandas, NumPy, SciPy
-- **Languages:** English (Native), French (Fluent)
-
-## Awards & Honors
-
-- **First Prize in Example Competition** - Committee of Example (*2024*)
+Python, PyTorch, NumPy, pandas, scikit-learn, OpenCV · Git, LaTeX, Linux
