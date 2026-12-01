@@ -239,3 +239,33 @@ expect(labelAnchor({ x: 50, y: 100 }, { x: 100, y: 100 }, 30)).toEqual({ x: 20, 
   - `rtk proxy npm test && npm run lint && npx tsc --noEmit && npm run check && npm run check:sky`: all pass.
   - Ledger the scores.
 - [ ] **Step 3: Commit** `docs: README for the CLIP sky; regenerate og image and screenshots`.
+
+### Task 8: Reza's order: me first, then the CLIP sky (spec amendment, 2026-12-01)
+
+**Files:**
+- Modify:
+  - `src/components/home/Hero.tsx`: the identity hero on paper, inside the container. It holds the name as `<h1 id="hero-name">`, the role line, the tagline (serif), the bio Markdown and the links, with the portrait `avatar2.webp` (320×400, `priority`) on the right.
+  - `src/components/home/HomePage.tsx`: Hero → SkySection (full width) → the sections.
+  - `content/bio.md`: the first sentence no longer repeats the tagline's "I work on".
+  - `scripts/check-site.mjs`, `scripts/check-sky.mjs`, `README.md`, `public/og.jpg`.
+- Create: `src/components/home/SkySection.tsx`. This is the dark band (`section[data-clip-sky]`, `aria-labelledby="clip-sky-title"`):
+  - Left: an `<h2 id="clip-sky-title">` label "CLIP's shared space", the note (Markdown), the model line, and a `<details>` summary "Photos from Unsplash · credits".
+  - Right: `ClipSky` wrapping `StillGlobe`.
+  - On phones, the text comes first.
+- Delete: `src/components/home/Intro.tsx`, `src/components/home/SkyNote.tsx`.
+
+**Interfaces:**
+- Consumes: `ClipSky`, `StillGlobe` and `HeroContent` (unchanged), and `modelLabel`.
+- Produces: none new.
+
+- [ ] **Step 1: Write the failing checks.**
+  - In `check-site.mjs`, assert the order in `out/index.html`: `id="hero-name"` comes before `data-clip-sky`, which comes before the first `data-card="selected"`.
+  - In `check-sky.mjs`, scroll the stage into view before each scenario expects motion. On a 390 × 844 phone, the state at load (before scrolling) is `offscreen`, and it becomes `opening` once the stage is scrolled into view.
+- [ ] **Step 2: Verify RED.** `npm run build && npm run check && npm run check:sky`. Expected: FAIL on the order check and on the phone's `offscreen` check.
+- [ ] **Step 3: Implement** per the Files block.
+- [ ] **Step 4: Verify GREEN.**
+  - `rtk proxy npm test && npm run lint && npx tsc --noEmit && npm run build && npm run check && npm run check:sky`: all pass.
+  - Screenshots at 1280 and 390 px look right.
+  - Lighthouse mobile on `/`: ≥ 95 in each category (environment ceiling noted in Task 7).
+  - axe on `/`, light and dark: 0 violations.
+- [ ] **Step 5:** Regenerate `og.jpg` and the screenshots, then commit `feat(home): me first, then the CLIP sky (Reza's order)`.
