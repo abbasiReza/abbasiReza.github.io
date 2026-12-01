@@ -198,7 +198,7 @@ visual pass; webapp-testing drives verification.
   screenshots before anything is pushed.
 - Content assertions: 10 papers listed under Conference / Journal / Workshop; venues match the
   table; own name highlighted; equal-contribution legend shown; 4 selected cards with teasers;
-  "UNPUBLISHED-TITLE" appears nowhere in the repo or `out/` (grep); EPFL email absent from raw HTML.
+  The unpublished paper's title appears nowhere in the repo or `out/` (checked by hash); EPFL email absent from raw HTML.
 - Demo: displayed numbers equal `binding.json`; works by keyboard; reduced motion honoured.
 - Lighthouse mobile ≥95 (Performance, Accessibility, Best Practices, SEO) on `/` and
   `/publications/`; homepage first-load JS ≤ ~130 KB gz; axe: 0 serious issues; link check over

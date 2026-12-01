@@ -15,7 +15,7 @@
 - Static export only; no new npm dependencies; canvas and SVG are drawn by hand.
 - Homepage First Load JS ≤ 130 kB; Lighthouse mobile ≥ 95 in all four categories on `/` and `/publications/` (target 100); axe: 0 violations on `/`, `/publications/`, `/projects/`, `/cv/`, light and dark.
 - No runtime requests to other sites: photos are served from `public/sky/`, fonts are already self-hosted.
-- Existing privacy checks keep passing: no plain-text email in built HTML; "UNPUBLISHED-TITLE" never appears.
+- Existing privacy checks keep passing: no plain-text email in built HTML; the unpublished paper's title never appears (checked by hash).
 - Model: open_clip `ViT-L-14-quickgelu` with `pretrained="openai"`; shown to visitors as "CLIP ViT-L/14".
 - Tagline, verbatim: `I work on vision–language models: how CLIP-style models tie images and words into one shared space, and where that space breaks.` (U+2013 in "vision–language").
 - Legend, verbatim: `● photo ● caption · placed on a sphere by CLIP ViT-L/14 · drag to turn`.

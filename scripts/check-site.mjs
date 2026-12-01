@@ -6,6 +6,7 @@
  * failed assertion, and exits 1 if any failed. Run after `npm run build`.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -58,6 +59,20 @@ function pageText(path) {
   const html = raw.get(path);
   check(html !== undefined, `out/${path} does not exist`);
   return html === undefined ? '' : visibleText(html);
+}
+
+/**
+ * The unpublished VILAB paper must never appear on the site. Its title is matched by the SHA-256 of
+ * its nine lower-case words, so this public file never names it.
+ */
+const UNPUBLISHED_TITLE = { words: 9, sha256: 'df36f45c2baff9907ad262938c19579504eae45d9551033b20d154a9c7500b2d' };
+
+function containsHashedPhrase(text, { words, sha256 }) {
+  const tokens = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
+  for (let i = 0; i + words <= tokens.length; i += 1) {
+    if (createHash('sha256').update(tokens.slice(i, i + words).join(' ')).digest('hex') === sha256) return true;
+  }
+  return false;
 }
 
 // --- Privacy: no plain-text email addresses anywhere (HTML or RSC payloads) ---
@@ -126,7 +141,13 @@ const PUBLICATION_TITLES = [
 }
 
 // --- Nothing unpublished, nothing left over from the PRISM demo ---
-for (const needle of ['UNPUBLISHED-TITLE', 'Jiale Liu', 'University of Example']) {
+{
+  const leaks = [...raw]
+    .filter(([path, text]) => containsHashedPhrase(text, UNPUBLISHED_TITLE) || (path.endsWith('.html') && containsHashedPhrase(visibleText(text), UNPUBLISHED_TITLE)))
+    .map(([path]) => path);
+  check(leaks.length === 0, `the unpublished VILAB paper's title appears in: ${leaks.join(', ')}`);
+}
+for (const needle of ['Jiale Liu', 'University of Example']) {
   const hits = filesContaining(needle);
   check(hits.length === 0, `"${needle}" appears in: ${hits.join(', ')}`);
 }
@@ -155,7 +176,7 @@ check(existsSync(join(OUT, 'og.jpg')), 'out/og.jpg does not exist (run npm run o
       const text = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8' });
       check(text.includes('EPFL'), 'the CV PDF does not mention EPFL (stale PDF?)');
       check(!/gmail/i.test(text), 'the CV PDF contains a Gmail address');
-      check(!text.includes('UNPUBLISHED-TITLE'), 'the CV PDF mentions the unpublished UNPUBLISHED-TITLE paper');
+      check(!containsHashedPhrase(text, UNPUBLISHED_TITLE), "the CV PDF contains the unpublished VILAB paper's title");
     } catch (error) {
       if (error.code === 'ENOENT') {
         console.warn('check-site: pdftotext not installed; skipping the CV PDF text checks');

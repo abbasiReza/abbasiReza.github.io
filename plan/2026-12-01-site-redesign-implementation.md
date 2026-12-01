@@ -17,7 +17,7 @@
 - Headline exactly: `Multimodal representation learning at EPFL.`
 - Role line exactly: `PhD student at EPFL, advised by Amir Zamir (VILAB)`, with "Amir Zamir" linking to `https://vilab.epfl.ch/zamir/`.
 - Email `reza.abbasi@epfl.ch` is reachable only through `EmailLink`; the literal address never appears in `out/` (HTML or RSC `.txt` payloads). `reza.abbasi.uni@gmail.com` appears nowhere in `content/`, `public/` or `out/`.
-- The unpublished VILAB video paper appears nowhere in the repo or `out/` (`grep -rn "UNPUBLISHED-TITLE"` is empty).
+- The unpublished VILAB video paper appears nowhere in the repo or `out/` (check-site matches its title by hash).
 - Timeline shows nothing for Sep 2024 – Sep 2026: EPFL (2026–) → Sharif MSc (2021–2024) → IUT BSc (2016–2020).
 - Colour tokens. Light: paper `#F7F4EE`, ink `#17160F`, muted `#5E5B53`, rule `#E3DED3`, accent `#B51F1F`. Dark: bg `#111214`, ink `#ECEAE4`, accent `#FF6B5E`.
 - Fonts: Source Serif 4 (headings), Source Sans 3 (body), IBM Plex Mono (venues, dates).
@@ -340,7 +340,7 @@ it('hides the address', () => {
 
 - [ ] **Step 1: Extend `check-site.mjs` first** (it must fail on PRISM's demo content):
   - `out/publications/index.html` contains all 10 titles from the spec table, plus `ICCV 2023`, `Oral` and `* Equal contribution`.
-  - No file in `out/` contains `UNPUBLISHED-TITLE`, `Jiale Liu` or `University of Example`.
+  - No file in `out/` contains the unpublished paper's title, `Jiale Liu` or `University of Example`.
   - `out/index.html` has exactly 4 `data-card="selected"`.
   - `out/projects/index.html`, `out/cv/index.html`, `out/sitemap.xml` and `out/robots.txt` exist.
   - Run `npm run build && npm run check`. Expected: FAIL.
@@ -445,7 +445,7 @@ it('hides the address', () => {
 - `make-og.mjs`: viewport 1200×630; set `localStorage['theme-storage']` to light before load; screenshot the top of `/` to `public/og.jpg` (JPEG quality 85).
 - `screenshots.mjs`: captures `/`, `/publications/`, `/projects/`, `/cv/` and `/404.html` at widths 390/768/1280, in light and dark, to `screenshots/<page>-<width>-<theme>.png`. It exits 1 on any console error or when `scrollWidth > innerWidth`.
 
-- [ ] **Step 1:** Add check-site assertions: `out/og.jpg` exists; `out/assets/pdf/Reza_Abbasi_CV.pdf` exists, and its `pdftotext` output contains `EPFL` but neither `gmail` nor `UNPUBLISHED-TITLE`. Run them. Expected: FAIL.
+- [ ] **Step 1:** Add check-site assertions: `out/og.jpg` exists; `out/assets/pdf/Reza_Abbasi_CV.pdf` exists, and its `pdftotext` output contains `EPFL` but neither `gmail` nor the unpublished paper's title. Run them. Expected: FAIL.
 - [ ] **Step 2:** `npm i -D playwright && npx playwright install chromium`; build; serve; run `cv:pdf` and `og`; rebuild.
 - [ ] **Step 3:** Run `npm run check && npm run shots`. Expected: PASS; 30 screenshots written.
 - [ ] **Step 4:** Commit `chore(assets): generated CV PDF and Open Graph image`.
