@@ -4,7 +4,7 @@ import { getRuntimeI18nConfig } from './i18n/config';
 import { parseBibTeXInline } from './bibtexInline';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const bibtexParse = require('bibtex-parse-js');
+const bibtexParse = require('./vendor/bibtexParse');
 
 // Map BibTeX entry types to our publication types
 const typeMapping: Record<string, PublicationType> = {

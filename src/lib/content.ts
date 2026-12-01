@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { parse } from 'smol-toml';
+import { parseToml } from './toml';
 
 const DEFAULT_CONTENT_DIR = 'content';
 
@@ -57,7 +57,7 @@ export function getTomlContent<T>(filename: string, locale?: string): T | null {
   }
 
   try {
-    return parse(content) as unknown as T;
+    return parseToml<T>(content);
   } catch (error) {
     console.error(`Error parsing TOML file ${filename}:`, error);
     return null;
