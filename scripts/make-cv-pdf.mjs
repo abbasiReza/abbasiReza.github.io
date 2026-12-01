@@ -5,9 +5,10 @@
  * Usage: npx serve out -l 4173 & npm run cv:pdf [-- --base http://localhost:4173 --out <path>]
  * Rebuild afterwards so the PDF is copied into out/.
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { chromium } from 'playwright';
+import { parse } from 'smol-toml';
 
 function argValue(name, fallback) {
   const index = process.argv.indexOf(name);
@@ -16,6 +17,9 @@ function argValue(name, fallback) {
 
 const base = argValue('--base', 'http://localhost:4173');
 const out = argValue('--out', 'public/assets/pdf/Reza_Abbasi_CV.pdf');
+// The contact address is never in the HTML (it is obfuscated there); it goes only into the PDF,
+// which hosts forward to colleagues.
+const email = parse(readFileSync('content/config.toml', 'utf8')).social?.email;
 
 const browser = await chromium.launch();
 try {
@@ -25,6 +29,16 @@ try {
     throw new Error(`could not load ${base}/cv/ (is the site being served?)`);
   }
   await page.emulateMedia({ media: 'print', colorScheme: 'light' });
+  if (email) {
+    await page.evaluate((address) => {
+      const header = document.querySelector('.text-page p');
+      if (!header) throw new Error('make-cv-pdf: the CV header paragraph was not found');
+      const link = document.createElement('a');
+      link.href = `mailto:${address}`;
+      link.textContent = address;
+      header.append(' · ', link);
+    }, email);
+  }
   await page.evaluate(() => document.fonts.ready);
   mkdirSync(dirname(out), { recursive: true });
   await page.pdf({

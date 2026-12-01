@@ -9,8 +9,11 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { parse } from 'smol-toml';
 
 const OUT = 'out';
+/** The contact address from content/config.toml: never in the pages as plain text, but in the CV PDF. */
+const CONTACT_EMAIL = parse(readFileSync('content/config.toml', 'utf8')).social?.email ?? '';
 
 if (!existsSync(OUT)) {
   console.error('check-site: out/ does not exist; run `npm run build` first.');
@@ -182,6 +185,7 @@ check(existsSync(join(OUT, 'og.jpg')), 'out/og.jpg does not exist (run npm run o
     try {
       const text = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8' });
       check(text.includes('EPFL'), 'the CV PDF does not mention EPFL (stale PDF?)');
+      check(Boolean(CONTACT_EMAIL) && text.includes(CONTACT_EMAIL), 'the CV PDF has no contact email (regenerate it: npm run cv:pdf)');
       check(!/gmail/i.test(text), 'the CV PDF contains a Gmail address');
       check(!containsHashedPhrase(text, UNPUBLISHED_TITLE), "the CV PDF contains the unpublished VILAB paper's title");
     } catch (error) {

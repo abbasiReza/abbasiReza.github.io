@@ -111,6 +111,19 @@ await scenario('desktop', async () => {
   await context.close();
 });
 
+await scenario('email', async () => {
+  // The address is not in the HTML; one click shows it as the link text (copyable) and sets a mailto: link.
+  const { page, context, pageErrors } = await open();
+  await page.getByRole('link', { name: 'Email', exact: true }).first().click();
+  // After the click the link is renamed to the address, so look it up by its new href.
+  const revealed = page.locator('a[href^="mailto:"]').first();
+  check((await revealed.count()) > 0, 'email: after a click there is no mailto: link to copy or open');
+  const text = (await revealed.innerText().catch(() => '')).trim();
+  check(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(text), `email: clicking "Email" does not show the address in lower case (link text: "${text}")`);
+  check(pageErrors.length === 0, `email: page errors: ${pageErrors.join(' | ')}`);
+  await context.close();
+});
+
 await scenario('first screen', async () => {
   // Reza's order puts the sky under the intro; a slice of it should still invite the scroll.
   const { page, context } = await open({ width: 1280, height: 800 });
