@@ -55,10 +55,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     };
   }, [theme, mounted]);
 
-  // Prevent flash of unstyled content
-  if (!mounted) {
-    return <div style={{ visibility: 'hidden' }}>{children}</div>;
-  }
-
+  // No hidden wrapper before mount: the inline script in layout.tsx sets the theme class before
+  // first paint, and swapping a wrapper <div> for a fragment on mount would remount the whole page
+  // (and leave it invisible without JavaScript).
   return <>{children}</>;
 } 

@@ -1,0 +1,189 @@
+#!/usr/bin/env node
+/**
+ * Browser check of the homepage CLIP sky (the animated globe in the hero band).
+ * Serve the build first:   npx serve out -l 4173
+ * Then:                    npm run check:sky [-- http://localhost:4173/]
+ */
+import { readFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const BASE = process.argv[2] ?? 'http://localhost:4173/';
+const STAGE = '[data-clip-sky-stage]';
+const sky = JSON.parse(readFileSync('content/demo/clip-sky.json', 'utf8'));
+const captionById = new Map(sky.pairs.map((pair) => [pair.id, pair.caption]));
+
+const failures = [];
+let passed = 0;
+function check(ok, message) {
+  if (ok) passed += 1;
+  else failures.push(message);
+}
+
+const browser = await chromium.launch();
+
+/** Runs one scenario; a crash (e.g. a missing element) is reported as a failure, not an abort. */
+async function scenario(name, body) {
+  try {
+    await body();
+  } catch (error) {
+    failures.push(`${name}: ${error.message.split('\n')[0]}`);
+  }
+}
+
+async function open({ width = 1280, height = 900, colorScheme = 'light', reducedMotion = 'no-preference', javaScriptEnabled = true, blockPhotos = false } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, colorScheme, reducedMotion, javaScriptEnabled });
+  context.setDefaultTimeout(5000);
+  const page = await context.newPage();
+  const consoleErrors = [];
+  const pageErrors = [];
+  page.on('console', (message) => message.type() === 'error' && consoleErrors.push(message.text()));
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  if (blockPhotos) await page.route('**/sky/*.webp', (route) => route.abort());
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  return { page, context, consoleErrors, pageErrors };
+}
+
+const attr = (page, name) => page.locator(STAGE).getAttribute(name, { timeout: 2000 }).catch(() => null);
+
+async function waitFor(page, name, predicate, timeoutMs) {
+  const end = Date.now() + timeoutMs;
+  let value = await attr(page, name);
+  while (!predicate(value) && Date.now() < end) {
+    await page.waitForTimeout(100);
+    value = await attr(page, name);
+  }
+  return value;
+}
+
+async function yawSteady(page, ms) {
+  const before = await attr(page, 'data-yaw');
+  await page.waitForTimeout(ms);
+  return before !== null && before === (await attr(page, 'data-yaw'));
+}
+
+await scenario('desktop', async () => {
+  const { page, context, consoleErrors } = await open();
+  check((await waitFor(page, 'data-state', (s) => s === 'opening', 3000)) === 'opening', 'desktop: the sky does not start with its opening');
+  check((await waitFor(page, 'data-state', (s) => s === 'turning', 6000)) === 'turning', 'desktop: the opening does not hand over to turning within 6 s');
+  check(!(await yawSteady(page, 1000)), 'desktop: the globe does not turn');
+
+  const revealed = await waitFor(page, 'data-revealed', (id) => Boolean(id), 10000);
+  check(Boolean(revealed), 'desktop: no pair is revealed within 10 s');
+  if (revealed) {
+    const img = page.locator('[data-sky-card] img');
+    check(await img.isVisible(), 'desktop: the revealed photo card is not visible');
+    check(((await img.getAttribute('src')) ?? '').includes('/sky/'), 'desktop: the photo card does not load from /sky/');
+    const loaded = await img.evaluate(
+      (el) => new Promise((resolve) => (el.complete ? resolve(el.naturalWidth > 0) : el.addEventListener('load', () => resolve(true), { once: true }))),
+    );
+    check(loaded, 'desktop: the revealed photo did not load');
+    const current = await attr(page, 'data-revealed');
+    check((await page.locator('[data-sky-pill]').innerText()).trim() === captionById.get(current), 'desktop: the caption pill does not match the revealed pair');
+  }
+
+  const pause = page.locator('[data-sky-pause]');
+  await pause.click();
+  check((await pause.getAttribute('aria-pressed')) === 'true', 'pause: aria-pressed is not "true"');
+  check((await attr(page, 'data-state')) === 'paused', 'pause: the state is not "paused"');
+  check(await yawSteady(page, 1000), 'pause: the globe keeps turning');
+
+  await page.locator(STAGE).focus();
+  const beforeEnter = await attr(page, 'data-revealed');
+  await page.keyboard.press('Enter');
+  check((await waitFor(page, 'data-revealed', (id) => id !== beforeEnter, 1000)) !== beforeEnter, 'keyboard: Enter does not reveal another pair');
+  const beforeArrow = await attr(page, 'data-yaw');
+  await page.keyboard.press('ArrowRight');
+  check((await waitFor(page, 'data-yaw', (yaw) => yaw !== beforeArrow, 1000)) !== beforeArrow, 'keyboard: ArrowRight does not turn the globe');
+
+  await pause.click();
+  check((await waitFor(page, 'data-state', (s) => s === 'turning', 1000)) === 'turning', 'pause: pressing again does not resume turning');
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  check((await waitFor(page, 'data-state', (s) => s === 'offscreen', 1500)) === 'offscreen', 'off-screen: the sky keeps running when scrolled away');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  check((await waitFor(page, 'data-state', (s) => s === 'turning', 1500)) === 'turning', 'off-screen: the sky does not resume when scrolled back');
+
+  check(consoleErrors.length === 0, `desktop: console errors: ${consoleErrors.join(' | ')}`);
+  await context.close();
+});
+
+await scenario('reduced motion', async () => {
+  const { page, context, consoleErrors } = await open({ reducedMotion: 'reduce' });
+  check((await waitFor(page, 'data-state', (s) => s === 'still', 2000)) === 'still', 'reduced motion: the state is not "still"');
+  check(await yawSteady(page, 1500), 'reduced motion: the globe turns');
+  check(Boolean(await waitFor(page, 'data-revealed', (id) => Boolean(id), 2000)), 'reduced motion: no pair is shown');
+  check(consoleErrors.length === 0, `reduced motion: console errors: ${consoleErrors.join(' | ')}`);
+  await context.close();
+});
+
+await scenario('no JavaScript', async () => {
+  const { page, context } = await open({ javaScriptEnabled: false });
+  check((await page.locator('[data-star]').count()) === 96, 'no JS: the still globe does not have 96 stars');
+  check(await page.locator('[data-star]').first().isVisible(), 'no JS: the still globe is not visible');
+  await context.close();
+});
+
+await scenario('390 px', async () => {
+  const { page, context, consoleErrors } = await open({ width: 390, height: 844 });
+  await waitFor(page, 'data-state', (s) => s === 'turning', 7000);
+  check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) === 0, '390 px: horizontal overflow');
+  const canvas = page.locator(`${STAGE} canvas`);
+  check((await canvas.evaluate((el) => getComputedStyle(el).touchAction)) === 'pan-y', '390 px: the canvas does not let vertical swipes scroll the page (touch-action)');
+  const box = await canvas.boundingBox();
+  check(box !== null && box.width >= 280, `390 px: the globe is only ${box?.width ?? 0} px wide`);
+  await page.locator('[data-sky-pause]').click();
+  const before = await attr(page, 'data-yaw');
+  if (box) {
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.5, { steps: 8 });
+    await page.mouse.up();
+  }
+  check((await attr(page, 'data-yaw')) !== before, '390 px: dragging sideways does not turn the globe');
+  check(consoleErrors.length === 0, `390 px: console errors: ${consoleErrors.join(' | ')}`);
+  await context.close();
+});
+
+await scenario('resize', async () => {
+  const { page, context } = await open();
+  await page.waitForTimeout(500);
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.waitForTimeout(500);
+  const sizes = await page
+    .locator(`${STAGE} canvas`)
+    .evaluate((el) => ({ width: el.width, css: el.clientWidth, dpr: window.devicePixelRatio }));
+  check(sizes.width === Math.round(sizes.css * Math.min(sizes.dpr, 2)), `resize: canvas backing width ${sizes.width} does not match ${sizes.css} CSS px`);
+  await context.close();
+});
+
+await scenario('failed photo', async () => {
+  const { page, context, pageErrors } = await open({ blockPhotos: true });
+  await waitFor(page, 'data-revealed', (id) => Boolean(id), 10000);
+  await page.waitForTimeout(500);
+  const card = page.locator('[data-sky-card]');
+  check((await card.count()) > 0 && !(await card.isVisible()), 'failed photo: the card is not hidden');
+  check(pageErrors.length === 0, `failed photo: page errors: ${pageErrors.join(' | ')}`);
+  await context.close();
+});
+
+await scenario('theme', async () => {
+  const background = async (colorScheme) => {
+    const { page, context } = await open({ colorScheme });
+    const value = await page.locator('section[data-clip-sky]').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return `${style.backgroundColor} ${style.backgroundImage}`;
+    });
+    await context.close();
+    return value;
+  };
+  check((await background('light')) === (await background('dark')), 'theme: the band background differs between light and dark');
+});
+
+await browser.close();
+
+if (failures.length) {
+  console.error(`check-sky: ${failures.length} of ${passed + failures.length} checks failed`);
+  for (const failure of failures) console.error(`- ${failure}`);
+  process.exit(1);
+}
+console.log(`check-sky: all ${passed} checks passed`);

@@ -14,6 +14,9 @@ export const SKY = {
   dprMax: 2,
 } as const;
 
+/** The globe's radius is 1; the still SVG and the canvas both span ±GLOBE_VIEW around the centre. */
+export const GLOBE_VIEW = 1.12;
+
 const OPENING_HOLD_MS = 1000;
 const OPENING_GLIDE_MS = 3000;
 const MAX_FRAME_SECONDS = 0.05;

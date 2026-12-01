@@ -217,6 +217,20 @@
 
 /* ---------- Motion ---------- */
 
+/* The CLIP sky's photo card and caption pill fade in when a pair is revealed. */
+@keyframes sky-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sky-fade {
+  animation: sky-fade 600ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;

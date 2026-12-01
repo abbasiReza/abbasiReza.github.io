@@ -1,4 +1,4 @@
-import { SKY, project, rotate } from '@/lib/sky';
+import { GLOBE_VIEW, SKY, project, rotate } from '@/lib/sky';
 import type { ClipSkyData, Vec3 } from '@/lib/skyTypes';
 
 /**
@@ -10,8 +10,6 @@ import type { ClipSkyData, Vec3 } from '@/lib/skyTypes';
 const MERIDIANS = [0, 30, 60, 90, 120, 150];
 const PARALLELS = [-60, -30, 0, 30, 60];
 const SAMPLE_DEGREES = 10;
-/** The globe's radius is 1; the view box leaves room for halos. Shared with the canvas. */
-export const STILL_VIEW = 1.12;
 
 const round = (value: number) => Math.round(value * 10000) / 10000;
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
@@ -65,7 +63,7 @@ export default function StillGlobe({ data, label }: StillGlobeProps) {
 
   return (
     <svg
-      viewBox={`${-STILL_VIEW} ${-STILL_VIEW} ${2 * STILL_VIEW} ${2 * STILL_VIEW}`}
+      viewBox={`${-GLOBE_VIEW} ${-GLOBE_VIEW} ${2 * GLOBE_VIEW} ${2 * GLOBE_VIEW}`}
       role="img"
       aria-label={label}
       className="block h-full w-full"

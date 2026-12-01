@@ -1,5 +1,6 @@
 import ReactMarkdown from 'react-markdown';
 import EmailLink from '@/components/ui/EmailLink';
+import ClipSky from '@/components/home/sky/ClipSky';
 import NightLink from '@/components/home/sky/NightLink';
 import StillGlobe from '@/components/home/sky/StillGlobe';
 import SkyNote from '@/components/home/SkyNote';
@@ -79,13 +80,9 @@ export default function Hero({ name, hero, social, emailToken, emailFallback }: 
         </div>
 
         <figure className="order-1 mx-auto w-full max-w-[460px] md:order-2">
-          <div className="relative aspect-square w-full">
+          <ClipSky pairs={hero.sky.pairs.map(({ id, caption, photo, image, text }) => ({ id, caption, photo, image, text }))}>
             <StillGlobe data={hero.sky} label={label} />
-          </div>
-          <figcaption className="mt-1 text-center font-mono text-[0.6875rem] tracking-[0.06em] text-night-muted">
-            <span className="text-night-star">●</span> photo <span className="text-night-coral">●</span> caption · placed
-            on a sphere by CLIP ViT-L/14
-          </figcaption>
+          </ClipSky>
         </figure>
       </div>
       <SkyNote data={hero.sky} />
