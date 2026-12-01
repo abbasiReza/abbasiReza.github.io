@@ -40,16 +40,6 @@ npm run og           # public/og.jpg, the link-preview image
 npm run shots        # screenshots/ of every page at 390/768/1280 px, light and dark
 ```
 
-The CLIP binding demo on the homepage is generated offline (Python via [uv](https://docs.astral.sh/uv/)):
-
-```bash
-uv run scripts/binding-demo/draw_shapes.py      # 12 scenes into public/demo/
-uv run scripts/binding-demo/compute_scores.py   # scores into content/demo/binding.json
-```
-
-`compute_scores.py` leaves `note` empty on purpose: write it by hand to match the numbers (the build
-fails until it is filled in).
-
 ## Deployment and rollback
 
 - **Settings › Pages › Source** must be **GitHub Actions**. Workflow:

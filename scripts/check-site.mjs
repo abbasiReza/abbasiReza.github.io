@@ -116,11 +116,12 @@ for (const needle of ['UNPUBLISHED-TITLE', 'Jiale Liu', 'University of Example']
   check(cards === 4, `out/index.html has ${cards} selected-research cards, expected 4`);
 }
 
-// --- CLIP binding demo: accessible meter and an honest model credit ---
+// --- No interactive demos left from earlier designs ---
 {
   const html = raw.get('index.html') ?? '';
-  check(html.includes('role="meter"'), 'out/index.html: the binding demo has no role="meter"');
-  check(pageText('index.html').includes('ViT-L/14'), 'out/index.html: the binding demo does not name the model (ViT-L/14)');
+  check(!html.includes('data-clip-playground'), 'out/index.html still contains the CLIP playground');
+  check(!existsSync(join(OUT, 'demo/clip')), 'out/demo/clip/ still ships playground images');
+  check(!existsSync(join(OUT, 'demo/scene-01.webp')), 'out/demo/ still ships the removed binding-demo images');
 }
 
 // --- Generated assets: social preview image and the CV PDF (made from the /cv/ page) ---

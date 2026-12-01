@@ -79,11 +79,11 @@ describe('validateHero', () => {
 
 describe('parseJsonOrThrow', () => {
   it('names the file when the JSON is malformed', () => {
-    expect(() => parseJsonOrThrow('{"note": "x",}', 'demo/binding.json')).toThrow(ContentError);
-    expect(() => parseJsonOrThrow('{"note": "x",}', 'demo/binding.json')).toThrow(/^content\/demo\/binding\.json: invalid JSON/);
+    expect(() => parseJsonOrThrow('{"note": "x",}', 'demo/clip-sky.json')).toThrow(ContentError);
+    expect(() => parseJsonOrThrow('{"note": "x",}', 'demo/clip-sky.json')).toThrow(/^content\/demo\/clip-sky\.json: invalid JSON/);
   });
 
   it('returns the parsed value', () => {
-    expect(parseJsonOrThrow('{"note": "x"}', 'demo/binding.json')).toEqual({ note: 'x' });
+    expect(parseJsonOrThrow('{"note": "x"}', 'demo/clip-sky.json')).toEqual({ note: 'x' });
   });
 });

@@ -3,10 +3,6 @@ import About from '@/components/home/About';
 import SelectedPublications from '@/components/home/SelectedPublications';
 import News, { type NewsItem } from '@/components/home/News';
 import Timeline from '@/components/home/Timeline';
-import BindingDemo from '@/components/home/BindingDemo';
-import MarkdownLink from '@/components/ui/MarkdownLink';
-import ReactMarkdown from 'react-markdown';
-import type { BindingDemoData } from '@/lib/bindingDemo';
 import type { TimelineItem } from '@/lib/validateContent';
 import type { SiteConfig } from '@/lib/config';
 import type { Publication } from '@/types/publication';
@@ -14,7 +10,7 @@ import type { Publication } from '@/types/publication';
 /** A homepage section from content/about.toml, with its data loaded on the server. */
 export interface SectionConfig {
   id: string;
-  type: 'markdown' | 'publications' | 'list' | 'timeline' | 'demo';
+  type: 'markdown' | 'publications' | 'list' | 'timeline';
   title?: string;
   source?: string;
   filter?: string;
@@ -23,7 +19,6 @@ export interface SectionConfig {
   publications?: Publication[];
   items?: NewsItem[];
   timeline?: TimelineItem[];
-  demo?: BindingDemoData;
 }
 
 export interface PageData {
@@ -54,16 +49,6 @@ function renderSection(section: SectionConfig) {
       return <News key={section.id} items={section.items || []} title={section.title} limit={section.limit} />;
     case 'timeline':
       return <Timeline key={section.id} items={section.timeline || []} title={section.title} />;
-    case 'demo':
-      // The note is Markdown rendered here on the server; only the interactive part hydrates.
-      return section.demo ? (
-        <BindingDemo
-          key={section.id}
-          data={section.demo}
-          title={section.title}
-          note={<ReactMarkdown components={{ a: MarkdownLink }}>{section.demo.note}</ReactMarkdown>}
-        />
-      ) : null;
     default:
       return null;
   }

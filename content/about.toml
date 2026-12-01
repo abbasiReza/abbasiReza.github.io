@@ -16,12 +16,6 @@ filter = "selected"
 limit = 4
 
 [[sections]]
-id = "demo"
-type = "demo"
-title = "Try it: the binding problem"
-source = "demo/binding.json"
-
-[[sections]]
 id = "news"
 type = "list"
 title = "News"
