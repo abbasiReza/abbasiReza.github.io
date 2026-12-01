@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import type { Vec3 } from '@/lib/skyTypes';
+import {
+  SKY,
+  arcPoints,
+  clampDt,
+  easeInOutCubic,
+  gapStart,
+  labelAnchor,
+  openingProgress,
+  pickFacingPair,
+  project,
+  rotate,
+  slerp,
+} from '@/lib/sky';
+
+const length = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
+
+function expectClose(actual: Vec3, expected: Vec3) {
+  actual.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 9));
+}
+
+/** 20 reproducible unit vectors (a small LCG, so the test never depends on Math.random). */
+function seededUnitVectors(count: number): Vec3[] {
+  let state = 42;
+  const next = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return (state / 2 ** 32) * 2 - 1;
+  };
+  return Array.from({ length: count }, () => {
+    const v: Vec3 = [next(), next(), next()];
+    const l = length(v);
+    return [v[0] / l, v[1] / l, v[2] / l];
+  });
+}
+
+describe('rotate', () => {
+  it('turns +x to −z for a quarter turn of yaw', () => {
+    expectClose(rotate([1, 0, 0], Math.PI / 2, 0), [0, 0, -1]);
+  });
+
+  it('tips +y to +z for a quarter turn of pitch', () => {
+    expectClose(rotate([0, 1, 0], 0, Math.PI / 2), [0, 0, 1]);
+  });
+
+  it('keeps vectors on the unit sphere', () => {
+    for (const v of seededUnitVectors(20)) expect(length(rotate(v, 1.3, -0.7))).toBeCloseTo(1, 12);
+  });
+});
+
+describe('project', () => {
+  it('maps x to the right and y up onto the screen, keeping depth', () => {
+    expect(project([0.5, 0.5, 0.2], 100, 100, 50)).toEqual({ x: 125, y: 75, depth: 0.2 });
+  });
+});
+
+describe('slerp', () => {
+  it('goes halfway between two axes along the sphere', () => {
+    expectClose(slerp([1, 0, 0], [0, 1, 0], 0.5), [Math.SQRT1_2, Math.SQRT1_2, 0]);
+  });
+
+  it('returns the ends at t = 0 and t = 1, and a when both ends are equal', () => {
+    const [a, b] = seededUnitVectors(2);
+    expectClose(slerp(a, b, 0), a);
+    expectClose(slerp(a, b, 1), b);
+    expectClose(slerp(a, a, 0.3), a);
+  });
+});
+
+describe('arcPoints', () => {
+  it('samples segments + 1 points from a to b, all on the sphere', () => {
+    const points = arcPoints([1, 0, 0], [0, 0, 1], 4);
+    expect(points).toHaveLength(5);
+    expectClose(points[0], [1, 0, 0]);
+    expectClose(points[4], [0, 0, 1]);
+    points.forEach((p) => expect(length(p)).toBeCloseTo(1, 12));
+  });
+});
+
+describe('gapStart', () => {
+  it('puts photos (side −1) on the left and captions (side +1) on the right, on the sphere', () => {
+    for (const v of seededUnitVectors(20)) {
+      const left = gapStart(v, -1);
+      const right = gapStart(v, 1);
+      expect(left[0]).toBeLessThan(0);
+      expect(right[0]).toBeGreaterThan(0);
+      expect(length(left)).toBeCloseTo(1, 12);
+      expect(length(right)).toBeCloseTo(1, 12);
+    }
+  });
+});
+
+describe('easeInOutCubic', () => {
+  it('runs from 0 to 1 through 0.5, never going back', () => {
+    expect(easeInOutCubic(0)).toBe(0);
+    expect(easeInOutCubic(0.5)).toBe(0.5);
+    expect(easeInOutCubic(1)).toBe(1);
+    let previous = 0;
+    for (let t = 0; t <= 1; t += 0.05) {
+      expect(easeInOutCubic(t)).toBeGreaterThanOrEqual(previous);
+      previous = easeInOutCubic(t);
+    }
+  });
+});
+
+describe('openingProgress', () => {
+  it('holds for 1 s, glides over 3 s, then stays at 1 however long the tab was away', () => {
+    expect(openingProgress(0)).toBe(0);
+    expect(openingProgress(1000)).toBe(0);
+    expect(openingProgress(2500)).toBeCloseTo(0.5);
+    expect(openingProgress(4000)).toBe(1);
+    expect(openingProgress(9e9)).toBe(1);
+  });
+});
+
+describe('clampDt', () => {
+  it('caps a long gap between frames and ignores negative time', () => {
+    expect(clampDt(60)).toBe(0.05);
+    expect(clampDt(-1)).toBe(0);
+    expect(clampDt(0.016)).toBe(0.016);
+  });
+});
+
+describe('pickFacingPair', () => {
+  it('skips pairs that face away', () => {
+    expect(pickFacingPair([3, 1, 2], 0, (pair) => pair !== 3)).toEqual({ pair: 1, next: 2 });
+  });
+
+  it('wraps around the order', () => {
+    expect(pickFacingPair([3, 1, 2], 2, () => true)).toEqual({ pair: 2, next: 0 });
+  });
+
+  it('returns null and keeps its place when nothing faces the viewer', () => {
+    expect(pickFacingPair([3, 1, 2], 1, () => false)).toEqual({ pair: null, next: 1 });
+  });
+});
+
+describe('labelAnchor', () => {
+  it('pushes a label radially outward', () => {
+    expect(labelAnchor({ x: 150, y: 100 }, { x: 100, y: 100 }, 30)).toEqual({ x: 180, y: 100, side: 'right' });
+    expect(labelAnchor({ x: 50, y: 100 }, { x: 100, y: 100 }, 30)).toEqual({ x: 20, y: 100, side: 'left' });
+  });
+
+  it('goes up and to the right at 45° within 30 px of the centre', () => {
+    const anchor = labelAnchor({ x: 110, y: 100 }, { x: 100, y: 100 }, 30);
+    expect(anchor.x).toBeCloseTo(110 + 30 * Math.SQRT1_2);
+    expect(anchor.y).toBeCloseTo(100 - 30 * Math.SQRT1_2);
+    expect(anchor.side).toBe('right');
+  });
+});
+
+describe('SKY', () => {
+  it('pins the timings and limits from the spec', () => {
+    expect(SKY).toEqual({ turnSeconds: 80, revealEveryMs: 4200, initialYaw: 0.6, initialPitch: 0.28, facingZ: 0.2, dprMax: 2 });
+  });
+});
