@@ -1,9 +1,5 @@
+# abbasireza.github.io
 
-# Personal Webpage using al-folio Theme
-This repository hosts the personal website of _Reza Abbasi_.
+Personal academic website of Reza Abbasi (PhD student, EPFL), built as a static Next.js site.
 
-## License
-
-The  theme is available as open source under the terms of the [MIT License](https://github.com/alshedivat/al-folio/blob/master/LICENSE).
-
-Originally, **al-folio** was based on the [\*folio theme](https://github.com/bogoli/-folio) (published by [Lia Bogoev](https://liabogoev.com) and under the MIT license). Since then, it got a full re-write of the styles and many additional cool features.
+Based on [PRISM](https://github.com/xyjoey/PRISM) (MIT), xyjoey/PRISM@f2748db.
