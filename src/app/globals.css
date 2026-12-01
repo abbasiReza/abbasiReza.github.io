@@ -45,8 +45,6 @@
   --error: #b51f1f;
   --info: #2b6cb0;
 
-  /* Paper grain: tiny inline SVG noise, tinted ink. */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .08 0 0 0 0 .06 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .dark {
@@ -76,7 +74,6 @@
   --neutral-800: #1c1d21;
   --neutral-900: #111214;
 
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .03 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @theme inline {
@@ -122,7 +119,6 @@
 
   body {
     background-color: var(--background);
-    background-image: var(--grain);
     color: var(--foreground);
     font-family: var(--font-source-sans-3), ui-sans-serif, system-ui, sans-serif;
     font-size: 1.0625rem; /* 17px */
@@ -244,7 +240,6 @@
 
   body {
     background: #ffffff !important;
-    background-image: none !important;
     color: #000000 !important;
     font-size: 10.5pt;
   }
