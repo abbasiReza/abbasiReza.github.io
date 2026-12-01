@@ -269,3 +269,29 @@ expect(labelAnchor({ x: 50, y: 100 }, { x: 100, y: 100 }, 30)).toEqual({ x: 20, 
   - Lighthouse mobile on `/`: ≥ 95 in each category (environment ceiling noted in Task 7).
   - axe on `/`, light and dark: 0 violations.
 - [ ] **Step 5:** Regenerate `og.jpg` and the screenshots, then commit `feat(home): me first, then the CLIP sky (Reza's order)`.
+
+### Task 9: Fig. 1 of the research (spec Amendment 2), with the review's sky findings
+
+**Files:**
+- Modify:
+  - `content/about.toml`: drop `hero.sky`; the selected section gains `figure = "demo/clip-sky.json"` and `lead`.
+  - `src/lib/validateContent.ts` (HeroConfig without `sky`) and `src/app/page.tsx` (load the figure for a publications section that names one).
+  - `src/components/home/HomePage.tsx` (no band; pass `lead` and the sky to SelectedPublications) and `SelectedPublications.tsx` (render the figure above the cards).
+  - `src/components/home/sky/{StillGlobe,drawSky,ClipSky}.tsx|ts`: ink and accent colours from the theme tokens; opening = pull apart, hold, merge; starts at ≥ 55% visible; hover re-checked every frame; no leader to a failed photo; Pause is a plain button (label Pause/Play); `touch-action: pan-y pinch-zoom`; re-measures on a DPR change.
+  - `src/lib/sky.ts`: `openingMix` replaces `openingProgress`.
+  - `content/demo/clip-sky.json`: an accurate note ("about 30° … about 90° on average").
+  - `src/app/globals.css`: drop the `night-*` tokens and `.night-band`.
+  - `scripts/check-site.mjs`, `scripts/check-sky.mjs`, `README.md`.
+- Create: `src/components/home/ResearchFigure.tsx`. Delete: `src/components/home/SkySection.tsx`.
+
+- [ ] **Step 1: Failing tests.**
+  - `sky.test.ts`: `openingMix` is 1 at 0 ms, 0 from 800 to 1400 ms, and 1 from 4000 ms on, never jumping.
+  - `check-sky.mjs`:
+    - Loading at 1280×800 and waiting 5 s without scrolling still leaves `opening`; scrolling to the figure then plays it.
+    - Pause changes its label to Play.
+    - `touch-action` is `pan-y pinch-zoom`.
+    - The figure sits inside `section[aria-labelledby="selected-research"]`, before the first card.
+- [ ] **Step 2: Verify RED.**
+- [ ] **Step 3: Implement.** Take screenshots for Reza (light and dark, 1280 and 390 px) before committing.
+- [ ] **Step 4: Verify GREEN.** Tests, lint, tsc, build, check, check:sky, and axe on `/` in light and dark.
+- [ ] **Step 5:** Regenerate the screenshots, then commit `feat(home): the CLIP sky as Fig. 1 of the research`.
