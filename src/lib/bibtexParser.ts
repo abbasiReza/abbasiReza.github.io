@@ -1,10 +1,50 @@
-import { Publication, PublicationType, ResearchArea } from '@/types/publication';
+import fs from 'fs';
+import path from 'path';
+import { Author, Publication, PublicationType, ResearchArea } from '@/types/publication';
 import { getConfig } from './config';
 import { getRuntimeI18nConfig } from './i18n/config';
 import { parseBibTeXInline } from './bibtexInline';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const bibtexParse = require('./vendor/bibtexParse');
+
+export interface ParseBibTeXOptions {
+  /** Names to highlight as the site owner. Defaults to the author names in content/config.toml. */
+  highlightNames?: string[];
+  /** Directory holding papers/<preview>. Defaults to <cwd>/public. */
+  publicDir?: string;
+}
+
+/** Thrown when content/publications.bib has entries the site cannot render. Lists every problem. */
+export class BibTeXValidationError extends Error {
+  readonly problems: string[];
+
+  constructor(problems: string[]) {
+    super(`content/publications.bib:\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
+    this.name = 'BibTeXValidationError';
+    this.problems = problems;
+  }
+}
+
+interface RawEntry {
+  entryType: string;
+  citationKey: string;
+  entryTags: Record<string, string>;
+}
+
+// Site-only fields: used for rendering, never shown in the copied BibTeX.
+const SITE_FIELDS = ['selected', 'preview', 'description', 'keywords', 'code', 'abbr', 'pdf', 'arxiv', 'html', 'award', 'video'];
+
+// Blocks the parser returns that are not publications.
+const NON_ENTRY_TYPES = new Set(['comment', 'preamble', 'string']);
+
+// Entry types whose venue field is required.
+const VENUE_FIELD: Record<string, string> = {
+  article: 'journal',
+  inproceedings: 'booktitle',
+  conference: 'booktitle',
+  incollection: 'booktitle',
+};
 
 // Map BibTeX entry types to our publication types
 const typeMapping: Record<string, PublicationType> = {
@@ -36,42 +76,52 @@ const monthMapping: Record<string, number> = {
   dec: 12, december: 12,
 };
 
-export function parseBibTeX(bibtexContent: string, locale?: string): Publication[] {
-  const highlightNames = getHighlightNames(locale);
-  const entries = bibtexParse.toJSON(bibtexContent);
+export function parseBibTeX(bibtexContent: string, locale?: string, options: ParseBibTeXOptions = {}): Publication[] {
+  const highlightNames = options.highlightNames ?? getHighlightNames(locale);
+  const publicDir = options.publicDir ?? path.join(process.cwd(), 'public');
 
-  return entries.map((entry: { entryType: string; citationKey: string; entryTags: Record<string, string> }, index: number) => {
+  const entries = (bibtexParse.toJSON(bibtexContent) as RawEntry[])
+    .filter((entry) => entry.entryTags && !NON_ENTRY_TYPES.has(entry.entryType.toLowerCase()))
+    .map((entry) => ({ ...entry, entryTags: lowercaseKeys(entry.entryTags) }));
+
+  const problems = validateEntries(entries, publicDir);
+  if (problems.length > 0) {
+    throw new BibTeXValidationError(problems);
+  }
+
+  return entries.map((entry, index) => {
     const tags = entry.entryTags;
 
     // Parse authors
     const authors = parseAuthors(tags.author || '', highlightNames);
 
     // Parse year and month
-    const year = parseInt(tags.year) || new Date().getFullYear();
+    const year = parseInt(tags.year);
     const monthStr = tags.month?.toLowerCase() || '';
     const month = monthMapping[monthStr] || (parseInt(monthStr) || undefined);
 
-    // Determine type
-    const type = typeMapping[entry.entryType.toLowerCase()] || 'journal';
-
     // Parse tags/keywords
     const keywords = tags.keywords?.split(',').map((k: string) => k.trim()) || [];
+
+    // Determine type; workshop papers are @inproceedings tagged with the "workshop" keyword
+    const baseType = typeMapping[entry.entryType.toLowerCase()] || 'journal';
+    const isWorkshop = baseType === 'conference' && keywords.some((k) => k.toLowerCase() === 'workshop');
+    const type: PublicationType = isWorkshop ? 'workshop' : baseType;
 
     // Parse selected field (convert string to boolean)
     const selected = tags.selected === 'true' || tags.selected === 'yes';
 
     // Parse preview field (remove braces if present)
     const preview = tags.preview?.replace(/[{}]/g, '');
-    const title = parseBibTeXInline(tags.title || 'Untitled');
+    const title = parseBibTeXInline(tags.title);
 
-    // Create publication object
     const publication: Publication = {
-      id: entry.citationKey || tags.id || `pub-${Date.now()}-${index}`,
-      title: title.plainText || 'Untitled',
+      id: entry.citationKey || tags.id || `pub-${index}`,
+      title: title.plainText,
       titleNodes: title.nodes,
       authors,
       year,
-      month: monthMapping[tags.month?.toLowerCase()] ? String(month) : tags.month,
+      month: monthMapping[monthStr] ? String(month) : tags.month,
       type,
       status: 'published',
       tags: keywords,
@@ -79,21 +129,27 @@ export function parseBibTeX(bibtexContent: string, locale?: string): Publication
       researchArea: detectResearchArea(tags.title, keywords),
 
       // Optional fields
-      journal: cleanBibTeXString(tags.journal),
-      conference: cleanBibTeXString(tags.booktitle),
+      journal: optionalText(tags.journal),
+      conference: optionalText(tags.booktitle),
       volume: tags.volume,
       issue: tags.number,
       pages: tags.pages,
       doi: tags.doi,
       url: tags.url,
       code: tags.code,
-      abstract: cleanBibTeXString(tags.abstract),
-      description: cleanBibTeXString(tags.description || tags.note),
+      abstract: optionalText(tags.abstract),
+      description: optionalText(tags.description || tags.note),
       selected,
       preview,
+      abbr: optionalText(tags.abbr),
+      pdfUrl: tags.pdf,
+      arxivId: tags.arxiv,
+      projectUrl: tags.html,
+      video: tags.video,
+      awards: tags.award ? tags.award.split(',').map((award) => cleanBibTeXString(award)).filter(Boolean) : undefined,
 
       // Store original BibTeX (excluding custom fields)
-      bibtex: reconstructBibTeX(entry, ['selected', 'preview', 'description', 'keywords', 'code']),
+      bibtex: reconstructBibTeX(entry, SITE_FIELDS),
     };
 
     // Clean up undefined fields
@@ -119,6 +175,49 @@ export function parseBibTeX(bibtexContent: string, locale?: string): Publication
     // Sort by month descending (December to January)
     return monthB - monthA;
   });
+}
+
+function lowercaseKeys(tags: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(tags).map(([key, value]) => [key.toLowerCase(), value]));
+}
+
+function validateEntries(entries: RawEntry[], publicDir: string): string[] {
+  const problems: string[] = [];
+  const keyCounts = new Map<string, number>();
+  entries.forEach((entry) => keyCounts.set(entry.citationKey, (keyCounts.get(entry.citationKey) ?? 0) + 1));
+
+  keyCounts.forEach((count, key) => {
+    if (count > 1) {
+      problems.push(`entry "${key}": duplicate citation key (used by ${count} entries)`);
+    }
+  });
+
+  entries.forEach((entry) => {
+    const tags = entry.entryTags;
+    const label = `entry "${entry.citationKey || '(no key)'}"`;
+
+    if (!tags.title?.trim()) {
+      problems.push(`${label}: missing title`);
+    }
+    if (!tags.author?.trim()) {
+      problems.push(`${label}: missing author`);
+    }
+    if (!/^\d{4}$/.test(tags.year?.trim() ?? '')) {
+      problems.push(`${label}: missing or invalid year (expected 4 digits, got "${tags.year ?? ''}")`);
+    }
+
+    const venueField = VENUE_FIELD[entry.entryType.toLowerCase()];
+    if (venueField && !tags[venueField]?.trim()) {
+      problems.push(`${label}: missing venue (${venueField})`);
+    }
+
+    const preview = tags.preview?.replace(/[{}]/g, '').trim();
+    if (preview && !fs.existsSync(path.join(publicDir, 'papers', preview))) {
+      problems.push(`${label}: preview "${preview}" not found in public/papers/`);
+    }
+  });
+
+  return problems;
 }
 
 function getHighlightNames(locale?: string): string[] {
@@ -172,7 +271,7 @@ function buildNameVariants(name: string): Set<string> {
   return variants;
 }
 
-function parseAuthors(authorsStr: string, highlightNames: string[]): Array<{ name: string; isHighlighted?: boolean; isCorresponding?: boolean; isCoAuthor?: boolean }> {
+function parseAuthors(authorsStr: string, highlightNames: string[]): Author[] {
   if (!authorsStr) return [];
 
   const highlightTextCandidates = new Set<string>();
@@ -196,14 +295,11 @@ function parseAuthors(authorsStr: string, highlightNames: string[]): Array<{ nam
       // Clean up the author name
       let name = author.trim();
 
-      // Check for corresponding author marker
-      const isCorresponding = name.includes('*');
+      // "*" marks equal contribution
+      const isEqualContribution = name.includes('*');
 
-      // Check for co-author marker (#)
-      const isCoAuthor = name.includes('#');
-
-      // Remove special markers from name
-      name = name.replace(/[*#]/g, '');
+      // Remove markers from name
+      name = name.replace(/[*#†]/g, '');
 
       // Handle "Last, First" format
       if (name.includes(',')) {
@@ -223,8 +319,7 @@ function parseAuthors(authorsStr: string, highlightNames: string[]): Array<{ nam
       return {
         name,
         isHighlighted,
-        isCorresponding,
-        isCoAuthor,
+        isEqualContribution,
       };
     })
     .filter(author => author.name);
@@ -234,6 +329,10 @@ function cleanBibTeXString(str?: string): string {
   if (!str) return '';
 
   return parseBibTeXInline(str).plainText;
+}
+
+function optionalText(str?: string): string | undefined {
+  return cleanBibTeXString(str) || undefined;
 }
 
 function detectResearchArea(title: string, keywords: string[]): ResearchArea {
@@ -261,7 +360,7 @@ function detectResearchArea(title: string, keywords: string[]): ResearchArea {
   return 'machine-learning';
 }
 
-function reconstructBibTeX(entry: { entryType: string; citationKey: string; entryTags: Record<string, string> }, excludeFields: string[] = []): string {
+function reconstructBibTeX(entry: RawEntry, excludeFields: string[] = []): string {
   const { entryType, citationKey, entryTags } = entry;
 
   let bibtex = `@${entryType}{${citationKey},\n`;
@@ -271,9 +370,9 @@ function reconstructBibTeX(entry: { entryType: string; citationKey: string; entr
     if (!excludeFields.includes(key.toLowerCase())) {
       let cleanValue = value;
 
-      // Clean author field by removing # and * symbols
+      // Clean author field by removing marker symbols
       if (key.toLowerCase() === 'author') {
-        cleanValue = value.replace(/[#*]/g, '');
+        cleanValue = value.replace(/[#*†]/g, '');
       }
 
       bibtex += `  ${key} = {${cleanValue}},\n`;
@@ -285,4 +384,4 @@ function reconstructBibTeX(entry: { entryType: string; citationKey: string; entr
   bibtex += '}';
 
   return bibtex;
-} 
+}

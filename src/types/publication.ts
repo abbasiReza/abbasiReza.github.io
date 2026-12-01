@@ -5,8 +5,7 @@ export interface Author {
   email?: string;
   orcid?: string;
   isHighlighted?: boolean;
-  isCorresponding?: boolean;
-  isCoAuthor?: boolean;
+  isEqualContribution?: boolean;
 }
 
 export type BibTeXInlineNode =
@@ -50,6 +49,9 @@ export interface Publication {
   featured?: boolean;
   selected?: boolean;
   preview?: string;
+  abbr?: string;
+  projectUrl?: string;
+  video?: string;
   summary?: string;
   researchArea: ResearchArea;
   description?: string;
