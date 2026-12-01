@@ -229,7 +229,13 @@
 
 /* ---------- Print ---------- */
 
+/* The CV page doubles as the printable CV (and the generated PDF). */
 @media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
   nav,
   footer,
   [data-print-hide] {
@@ -237,7 +243,41 @@
   }
 
   body {
-    background: #ffffff;
-    color: #000000;
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    font-size: 10.5pt;
+  }
+
+  main * {
+    color: #000000 !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-source-serif-4), Georgia, "Times New Roman", serif !important;
+    break-after: avoid;
+  }
+
+  .text-page h2 {
+    margin-top: 1.25rem;
+    padding-top: 0.5rem;
+    font-size: 12pt;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .text-page h2 > span {
+    display: none;
+  }
+
+  a {
+    text-decoration: none !important;
+  }
+
+  li {
+    break-inside: avoid;
   }
 }

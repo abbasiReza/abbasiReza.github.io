@@ -1,17 +1,16 @@
-'use client';
-
 import Hero, { type HeroContent } from '@/components/home/Hero';
 import About from '@/components/home/About';
 import SelectedPublications from '@/components/home/SelectedPublications';
 import News, { type NewsItem } from '@/components/home/News';
+import Timeline from '@/components/home/Timeline';
+import type { TimelineItem } from '@/lib/validateContent';
 import type { SiteConfig } from '@/lib/config';
 import type { Publication } from '@/types/publication';
-import { useLocaleStore } from '@/lib/stores/localeStore';
 
 /** A homepage section from content/about.toml, with its data loaded on the server. */
 export interface SectionConfig {
   id: string;
-  type: 'markdown' | 'publications' | 'list';
+  type: 'markdown' | 'publications' | 'list' | 'timeline';
   title?: string;
   source?: string;
   filter?: string;
@@ -19,6 +18,7 @@ export interface SectionConfig {
   content?: string;
   publications?: Publication[];
   items?: NewsItem[];
+  timeline?: TimelineItem[];
 }
 
 export interface PageData {
@@ -36,10 +36,6 @@ export interface HomePageLocaleData {
   pagesToShow: PageData[];
 }
 
-interface HomePageClientProps {
-  dataByLocale: Record<string, HomePageLocaleData>;
-  defaultLocale: string;
-}
 
 function renderSection(section: SectionConfig) {
   switch (section.type) {
@@ -50,20 +46,16 @@ function renderSection(section: SectionConfig) {
         <SelectedPublications key={section.id} publications={section.publications || []} title={section.title} />
       );
     case 'list':
-      return <News key={section.id} items={section.items || []} title={section.title} />;
+      return <News key={section.id} items={section.items || []} title={section.title} limit={section.limit} />;
+    case 'timeline':
+      return <Timeline key={section.id} items={section.timeline || []} title={section.title} />;
     default:
       return null;
   }
 }
 
-export default function HomePageClient({ dataByLocale, defaultLocale }: HomePageClientProps) {
-  const locale = useLocaleStore((state) => state.locale);
-  const fallback = dataByLocale[defaultLocale] || Object.values(dataByLocale)[0];
-  const data = dataByLocale[locale] || fallback;
-
-  if (!data) {
-    return null;
-  }
+/** The homepage, rendered on the server; only the email link and BibTeX buttons hydrate. */
+export default function HomePage({ data }: { data: HomePageLocaleData }) {
 
   return (
     <div className="mx-auto max-w-[1040px] px-4 sm:px-6">

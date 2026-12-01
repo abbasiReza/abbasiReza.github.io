@@ -1,0 +1,17 @@
+# Education strip on the homepage, newest first.
+[[items]]
+period = "2026–"
+title = "PhD"
+place = "EPFL · VILAB"
+detail = "Advisor: Amir Zamir"
+
+[[items]]
+period = "2021–2024"
+title = "MSc, Computer Engineering"
+place = "Sharif University of Technology"
+detail = "GPA 4.00/4.00 · Advisors: Mohammad Hossein Rohban, Mahdieh Soleymani Baghshah"
+
+[[items]]
+period = "2016–2020"
+title = "BSc, Computer Engineering"
+place = "Isfahan University of Technology"

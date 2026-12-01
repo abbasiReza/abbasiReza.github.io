@@ -20,3 +20,9 @@ id = "news"
 type = "list"
 title = "News"
 source = "news.toml"
+
+[[sections]]
+id = "education"
+type = "timeline"
+title = "Education"
+source = "timeline.toml"

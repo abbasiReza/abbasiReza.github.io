@@ -47,7 +47,7 @@ function PublicationEntry({ pub }: { pub: Publication }) {
   const venue = venueFull(pub);
 
   return (
-    <article className="min-w-0">
+    <article className="min-w-0 max-w-[760px]">
       <VenueBadge pub={pub} />
       <h3 className="mt-1.5 font-serif text-[1.25rem] font-semibold leading-snug text-foreground">
         <FormattedBibTeXText nodes={pub.titleNodes} fallback={pub.title} />

@@ -12,6 +12,8 @@ export interface PublicationPageConfig extends BasePageConfig {
 export interface TextPageConfig extends BasePageConfig {
     type: 'text';
     source: string;
+    /** Optional PDF offered as "Download PDF", e.g. /assets/pdf/Reza_Abbasi_CV.pdf. */
+    pdf?: string;
 }
 
 export interface CardItem {

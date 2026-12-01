@@ -1,10 +1,10 @@
 import { getConfig } from '@/lib/config';
 import { ContentError, getBibtexContent, getMarkdownContent, requireTomlContent } from '@/lib/content';
-import { validateHero, validateNews } from '@/lib/validateContent';
+import { validateHero, validateNews, validateTimeline } from '@/lib/validateContent';
+import { sortNewestFirst } from '@/lib/format';
 import { parseBibTeX } from '@/lib/bibtexParser';
 import { obfuscateEmail } from '@/lib/email';
-import HomePageClient, { type HomePageLocaleData, type SectionConfig } from '@/components/home/HomePageClient';
-import { getRuntimeI18nConfig } from '@/lib/i18n/config';
+import HomePage, { type HomePageLocaleData, type SectionConfig } from '@/components/home/HomePage';
 
 function processSections(sections: SectionConfig[], locale?: string): SectionConfig[] {
   return sections.map((section: SectionConfig) => {
@@ -27,9 +27,15 @@ function processSections(sections: SectionConfig[], locale?: string): SectionCon
       }
       case 'list': {
         const items = section.source
-          ? validateNews(requireTomlContent(section.source, locale), section.source)
+          ? sortNewestFirst(validateNews(requireTomlContent(section.source, locale), section.source))
           : [];
         return { ...section, items };
+      }
+      case 'timeline': {
+        const timeline = section.source
+          ? validateTimeline(requireTomlContent(section.source, locale), section.source)
+          : [];
+        return { ...section, timeline };
       }
       default:
         return section;
@@ -64,20 +70,7 @@ function loadPageDataForLocale(locale: string | undefined): HomePageLocaleData {
   };
 }
 
+// i18n is off, so the homepage is built once from content/.
 export default function Home() {
-  const baseConfig = getConfig();
-  const runtimeI18n = getRuntimeI18nConfig(baseConfig.i18n);
-  const targetLocales = runtimeI18n.enabled ? runtimeI18n.locales : [runtimeI18n.defaultLocale];
-
-  const dataByLocale: Record<string, HomePageLocaleData> = {};
-
-  for (const locale of targetLocales) {
-    dataByLocale[locale] = loadPageDataForLocale(locale);
-  }
-
-  if (!dataByLocale[runtimeI18n.defaultLocale]) {
-    dataByLocale[runtimeI18n.defaultLocale] = loadPageDataForLocale(undefined);
-  }
-
-  return <HomePageClient dataByLocale={dataByLocale} defaultLocale={runtimeI18n.defaultLocale} />;
+  return <HomePage data={loadPageDataForLocale(undefined)} />;
 }

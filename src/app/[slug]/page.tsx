@@ -3,7 +3,7 @@ import { getPageConfig, getMarkdownContent, getBibtexContent } from '@/lib/conte
 import { validateCardPage } from '@/lib/validateContent';
 import { getConfig } from '@/lib/config';
 import { parseBibTeX } from '@/lib/bibtexParser';
-import DynamicPageClient, { type DynamicPageLocaleData } from '@/components/pages/DynamicPageClient';
+import DynamicPage, { type DynamicPageLocaleData } from '@/components/pages/DynamicPage';
 import {
   BasePageConfig,
   PublicationPageConfig,
@@ -11,7 +11,6 @@ import {
 } from '@/types/page';
 
 import { Metadata } from 'next';
-import { getRuntimeI18nConfig } from '@/lib/i18n/config';
 
 function loadDynamicPageData(slug: string, locale?: string): DynamicPageLocaleData | null {
   const pageConfig = getPageConfig(slug, locale) as BasePageConfig | null;
@@ -73,30 +72,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function DynamicPage({ params }: { params: Promise<{ slug: string }> }) {
+// i18n is off, so each page is built once from content/.
+export default async function SlugPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const data = loadDynamicPageData(slug);
 
-  const baseConfig = getConfig();
-  const runtimeI18n = getRuntimeI18nConfig(baseConfig.i18n);
-  const targetLocales = runtimeI18n.enabled ? runtimeI18n.locales : [runtimeI18n.defaultLocale];
-
-  const dataByLocale: Record<string, DynamicPageLocaleData> = {};
-
-  for (const locale of targetLocales) {
-    const localizedData = loadDynamicPageData(slug, locale);
-    if (localizedData) {
-      dataByLocale[locale] = localizedData;
-    }
-  }
-
-  const defaultData = loadDynamicPageData(slug);
-  if (defaultData) {
-    dataByLocale[runtimeI18n.defaultLocale] = dataByLocale[runtimeI18n.defaultLocale] || defaultData;
-  }
-
-  if (Object.keys(dataByLocale).length === 0) {
+  if (!data) {
     notFound();
   }
 
-  return <DynamicPageClient dataByLocale={dataByLocale} defaultLocale={runtimeI18n.defaultLocale} />;
+  return <DynamicPage data={data} />;
 }

@@ -1,9 +1,8 @@
-'use client';
-
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import EmailLink from '@/components/ui/EmailLink';
+import MarkdownLink from '@/components/ui/MarkdownLink';
 import type { SiteConfig } from '@/lib/config';
 
 export interface HeroContent {
@@ -23,16 +22,6 @@ interface HeroProps {
 
 const linkClass =
   'underline decoration-1 underline-offset-[5px] decoration-neutral-300 transition-colors hover:text-accent hover:decoration-accent';
-
-const markdownLink = ({ href, children }: { href?: string; children?: ReactNode }) => (
-  <a
-    href={href}
-    className="text-foreground underline decoration-accent/50 underline-offset-[3px] transition-colors hover:decoration-accent"
-    {...(href?.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-  >
-    {children}
-  </a>
-);
 
 // Staggered reveal for everything below the headline (disabled under prefers-reduced-motion).
 const reveal = (step: number): CSSProperties => ({ '--i': step } as CSSProperties);
@@ -72,13 +61,13 @@ export default function Hero({ name, avatar, hero, social, emailToken, emailFall
         </p>
 
         <div className="reveal mt-6 text-lg leading-snug text-foreground md:text-xl" style={reveal(1)}>
-          <ReactMarkdown components={{ p: ({ children }) => <p>{children}</p>, a: markdownLink }}>
+          <ReactMarkdown components={{ p: ({ children }) => <p>{children}</p>, a: MarkdownLink }}>
             {hero.roleMarkdown}
           </ReactMarkdown>
         </div>
 
         <div className="reveal mt-5 max-w-[62ch] space-y-4 text-neutral-700 text-pretty" style={reveal(2)}>
-          <ReactMarkdown components={{ a: markdownLink }}>{hero.bioMarkdown}</ReactMarkdown>
+          <ReactMarkdown components={{ a: MarkdownLink }}>{hero.bioMarkdown}</ReactMarkdown>
         </div>
 
         <ul
