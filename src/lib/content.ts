@@ -96,3 +96,23 @@ export function requireTomlContent<T>(filename: string, locale?: string): T {
 export function getPageConfig<T = unknown>(pageName: string, locale?: string): T | null {
   return getTomlContent<T>(`${pageName}.toml`, locale);
 }
+
+/** Parse a JSON content file, turning syntax errors into a ContentError that names the file. */
+export function parseJsonOrThrow<T>(content: string, filename: string): T {
+  try {
+    return JSON.parse(content) as T;
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new ContentError(`content/${filename}: invalid JSON (${error.message})`);
+    }
+    throw error;
+  }
+}
+
+export function requireJsonContent<T>(filename: string, locale?: string): T {
+  const content = readFirstAvailableFile(filename, locale);
+  if (!content) {
+    throw new ContentError(`content/${filename}: file not found`);
+  }
+  return parseJsonOrThrow<T>(content, filename);
+}

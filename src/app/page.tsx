@@ -1,5 +1,6 @@
 import { getConfig } from '@/lib/config';
-import { ContentError, getBibtexContent, getMarkdownContent, requireTomlContent } from '@/lib/content';
+import { ContentError, getBibtexContent, getMarkdownContent, requireJsonContent, requireTomlContent } from '@/lib/content';
+import { validateBindingDemo } from '@/lib/bindingDemo';
 import { validateHero, validateNews, validateTimeline } from '@/lib/validateContent';
 import { sortNewestFirst } from '@/lib/format';
 import { parseBibTeX } from '@/lib/bibtexParser';
@@ -30,6 +31,12 @@ function processSections(sections: SectionConfig[], locale?: string): SectionCon
           ? sortNewestFirst(validateNews(requireTomlContent(section.source, locale), section.source))
           : [];
         return { ...section, items };
+      }
+      case 'demo': {
+        const demo = section.source
+          ? validateBindingDemo(requireJsonContent(section.source, locale), section.source)
+          : undefined;
+        return { ...section, demo };
       }
       case 'timeline': {
         const timeline = section.source

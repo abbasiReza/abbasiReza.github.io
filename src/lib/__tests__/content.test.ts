@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ContentError, parseTomlOrThrow } from '@/lib/content';
+import { ContentError, parseJsonOrThrow, parseTomlOrThrow } from '@/lib/content';
 import { validateCardPage, validateHero, validateNews, validateTimeline } from '@/lib/validateContent';
 
 describe('parseTomlOrThrow', () => {
@@ -74,5 +74,16 @@ describe('validateHero', () => {
   it('returns headline, role and bio', () => {
     expect(validateHero({ hero: { headline: 'H', role: 'R', bio: 'bio.md' } }, 'about.toml'))
       .toEqual({ headline: 'H', role: 'R', bio: 'bio.md' });
+  });
+});
+
+describe('parseJsonOrThrow', () => {
+  it('names the file when the JSON is malformed', () => {
+    expect(() => parseJsonOrThrow('{"note": "x",}', 'demo/binding.json')).toThrow(ContentError);
+    expect(() => parseJsonOrThrow('{"note": "x",}', 'demo/binding.json')).toThrow(/^content\/demo\/binding\.json: invalid JSON/);
+  });
+
+  it('returns the parsed value', () => {
+    expect(parseJsonOrThrow('{"note": "x"}', 'demo/binding.json')).toEqual({ note: 'x' });
   });
 });

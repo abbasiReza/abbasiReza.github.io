@@ -20,28 +20,28 @@ export interface HeroConfig {
   bio: string;
 }
 
-type Table = Record<string, unknown>;
+export type Table = Record<string, unknown>;
 
 // Every message reads "content/<file>: <path>: <problem>" so a web edit can be traced from the CI log.
-function fail(file: string, at: string, problem: string): never {
+export function fail(file: string, at: string, problem: string): never {
   throw new ContentError(`content/${file}: ${at}: ${problem}`);
 }
 
-function asTable(value: unknown, file: string, at: string): Table {
+export function asTable(value: unknown, file: string, at: string): Table {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     fail(file, at, 'expected a table');
   }
   return value as Table;
 }
 
-function asArray(value: unknown, file: string, at: string): unknown[] {
+export function asArray(value: unknown, file: string, at: string): unknown[] {
   if (!Array.isArray(value)) {
     fail(file, at, `expected a list of [[${at}]] entries`);
   }
   return value;
 }
 
-function requiredText(table: Table, key: string, file: string, at: string): string {
+export function requiredText(table: Table, key: string, file: string, at: string): string {
   const value = table[key];
   if (value === undefined || (typeof value === 'string' && !value.trim())) {
     fail(file, `${at}.${key}`, 'is missing');

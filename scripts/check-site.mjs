@@ -115,6 +115,13 @@ for (const needle of ['UNPUBLISHED-TITLE', 'Jiale Liu', 'University of Example']
   check(cards === 4, `out/index.html has ${cards} selected-research cards, expected 4`);
 }
 
+// --- CLIP binding demo: accessible meter and an honest model credit ---
+{
+  const html = raw.get('index.html') ?? '';
+  check(html.includes('role="meter"'), 'out/index.html: the binding demo has no role="meter"');
+  check(pageText('index.html').includes('ViT-L/14'), 'out/index.html: the binding demo does not name the model (ViT-L/14)');
+}
+
 // --- Pages and search-engine files exist ---
 for (const path of ['projects/index.html', 'cv/index.html', 'sitemap.xml', 'robots.txt']) {
   check(existsSync(join(OUT, path)), `out/${path} does not exist`);
