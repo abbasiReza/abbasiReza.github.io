@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+/**
+ * Post-build checks on the static export in out/.
+ *
+ * Scans every HTML page and every RSC payload (.txt) that Next.js writes, prints each
+ * failed assertion, and exits 1 if any failed. Run after `npm run build`.
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const OUT = 'out';
+
+if (!existsSync(OUT)) {
+  console.error('check-site: out/ does not exist; run `npm run build` first.');
+  process.exit(1);
+}
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? walk(path) : [path];
+  });
+}
+
+const files = walk(OUT).filter((path) => /\.(html|txt)$/.test(path));
+const raw = new Map(files.map((path) => [relative(OUT, path), readFileSync(path, 'utf8')]));
+
+/** Visible text of an HTML page: scripts and styles dropped, tags removed, entities decoded, spaces collapsed. */
+function visibleText(html) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/\s+/g, ' ');
+}
+
+const failures = [];
+let checks = 0;
+
+function check(ok, message) {
+  checks += 1;
+  if (!ok) failures.push(message);
+}
+
+function filesContaining(needle) {
+  return [...raw].filter(([, text]) => text.includes(needle)).map(([path]) => path);
+}
+
+function pageText(path) {
+  const html = raw.get(path);
+  check(html !== undefined, `out/${path} does not exist`);
+  return html === undefined ? '' : visibleText(html);
+}
+
+// --- Privacy: no plain-text email addresses anywhere (HTML or RSC payloads) ---
+for (const needle of ['reza.abbasi@epfl.ch', 'reza.abbasi.uni@gmail.com']) {
+  const hits = filesContaining(needle);
+  check(hits.length === 0, `"${needle}" appears in: ${hits.join(', ')}`);
+}
+
+// --- No assets or links from the template author's domain ---
+{
+  const hits = filesContaining('jialeliu.com');
+  check(hits.length === 0, `"jialeliu.com" appears in: ${hits.join(', ')}`);
+}
+
+// --- Homepage identity ---
+{
+  const home = pageText('index.html');
+  for (const needle of ['Multimodal representation learning at EPFL.', 'PhD student at EPFL, advised by']) {
+    check(home.includes(needle), `out/index.html: visible text is missing "${needle}"`);
+  }
+}
+
+if (failures.length > 0) {
+  console.error(`check-site: ${failures.length} of ${checks} checks failed`);
+  for (const failure of failures) console.error(`- ${failure}`);
+  process.exit(1);
+}
+
+console.log(`check-site: all ${checks} checks passed (${files.length} files scanned)`);

@@ -1,19 +1,13 @@
 type = "about"
 title = "About"
 
-[profile]
-research_interests = [
-  "Computational Physics",
-  "Mathematical Principles",
-  "Proof of Theorems"
-]
+# The top of the homepage. `bio` names a Markdown file in content/.
+[hero]
+headline = "Multimodal representation learning at EPFL."
+role = "PhD student at EPFL, advised by [Amir Zamir](https://vilab.epfl.ch/zamir/) (VILAB)"
+bio = "bio.md"
 
-[[sections]]
-id = "about"
-type = "markdown"
-source = "bio.md"
-title = "About"
-
+# Homepage sections, shown in this order below the hero.
 [[sections]]
 id = "featured_publications"
 type = "publications"
@@ -26,4 +20,3 @@ id = "news"
 type = "list"
 title = "News"
 source = "news.toml"
-
