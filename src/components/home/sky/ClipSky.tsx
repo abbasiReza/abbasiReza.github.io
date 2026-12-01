@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { SKY, clampDt, labelAnchor, openingProgress, pickFacingPair } from '@/lib/sky';
-import { createScene, drawSky, geometry, place, type Point, type SkyClientPair, type View } from './drawSky';
+import { OPENING_MS, SKY, clampDt, labelAnchor, openingMix, pickFacingPair } from '@/lib/sky';
+import { createScene, drawSky, geometry, place, type Ink, type Point, type SkyClientPair, type View } from './drawSky';
 
 type SkyState = 'opening' | 'turning' | 'paused' | 'still' | 'offscreen';
 
@@ -17,6 +17,8 @@ const TURN_PER_SECOND = (2 * Math.PI) / SKY.turnSeconds;
 const KEY_TURN = 0.15;
 const DRAG_TURN = 0.008;
 const HOVER_PX = 16;
+/** The opening waits until this much of the figure is on screen, so a visitor reading above does not miss it. */
+const SEEN_AT = 0.55;
 const FIRST_REVEAL_AFTER_MS = 600;
 const CARD_OFFSET = 64;
 const CARD_HALF = 36;
@@ -34,18 +36,36 @@ function shuffled(count: number): number[] {
   return order;
 }
 
+/** "#b51f1f" → "181,31,31". */
+function rgbOf(hex: string, fallback: string): string {
+  const match = hex.trim().match(/^#([0-9a-f]{6})$/i);
+  if (!match) return fallback;
+  const n = parseInt(match[1], 16);
+  return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
+}
+
+/** The page's ink and accent colours, so the figure follows the light and dark themes. */
+function readInk(): Ink {
+  const style = getComputedStyle(document.documentElement);
+  return {
+    ink: rgbOf(style.getPropertyValue('--foreground'), '23,22,15'),
+    accent: rgbOf(style.getPropertyValue('--accent'), '181,31,31'),
+  };
+}
+
 interface ClipSkyProps {
   pairs: SkyClientPair[];
   /** The server-rendered still globe, shown until the canvas has drawn (and without JavaScript). */
   children: ReactNode;
 }
 
-/** The animated CLIP sky: a turning globe of photo and caption stars, revealing one pair at a time. */
+/** Fig. 1, the CLIP sky: a turning globe of photo and caption stars, revealing one pair at a time. */
 export default function ClipSky({ pairs, children }: ClipSkyProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLDivElement>(null);
+  const photoFailedRef = useRef(false);
   const controls = useRef<Controls | null>(null);
   const [interactive, setInteractive] = useState(false);
   const [drawn, setDrawn] = useState(false);
@@ -60,21 +80,23 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
     const ctx = canvas?.getContext('2d');
     if (!stage || !canvas || !ctx) return;
 
-    const scene = createScene(pairs, Math.random);
+    const scene = createScene(pairs);
     const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const s = {
       yaw: SKY.initialYaw as number,
       elapsed: 0,
-      time: 0,
       sinceReveal: SKY.revealEveryMs - FIRST_REVEAL_AFTER_MS,
       order: shuffled(pairs.length),
       next: 0,
       lit: null as number | null,
       hover: null as number | null,
+      pointer: null as Point | null,
       drag: null as { x: number; yaw: number } | null,
       paused: false,
       visible: true,
+      seen: false,
       reduced: reducedQuery.matches,
+      colours: readInk(),
       width: 0,
       height: 0,
       dpr: 1,
@@ -93,7 +115,7 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
           ? 'paused'
           : !s.visible
             ? 'offscreen'
-            : openingProgress(s.elapsed) < 1
+            : s.elapsed < OPENING_MS
               ? 'opening'
               : 'turning';
       if (stage.dataset.state !== state) stage.dataset.state = state;
@@ -105,9 +127,9 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
       dpr: s.dpr,
       yaw: s.yaw,
       pitch: SKY.initialPitch,
-      progress: s.reduced ? 1 : openingProgress(s.elapsed),
-      time: s.time,
+      mix: s.reduced ? 1 : openingMix(s.elapsed),
       lit: s.lit,
+      colours: s.colours,
       leaders: [],
     });
 
@@ -119,6 +141,7 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
     const reveal = (pair: number, viaKeyboard: boolean) => {
       s.lit = pair;
       s.sinceReveal = 0;
+      photoFailedRef.current = false;
       setRevealed(pair);
       setPhotoFailed(false);
       if (viaKeyboard) setAnnouncement(pairs[pair].caption);
@@ -130,6 +153,32 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
       const pick = pickFacingPair(s.order, s.next, isFacing);
       s.next = pick.next;
       if (pick.pair !== null) reveal(pick.pair, viaKeyboard);
+    };
+
+    const nearestPair = ({ x, y }: Point): number | null => {
+      const v = view();
+      let best: number | null = null;
+      let bestDistance = HOVER_PX;
+      for (const star of scene.stars) {
+        const at = place(star, v);
+        const distance = Math.hypot(at.x - x, at.y - y);
+        if (at.depth > 0 && distance < bestDistance) {
+          bestDistance = distance;
+          best = star.pair;
+        }
+      }
+      return best;
+    };
+
+    /** The pointer may rest while the globe turns: re-check what it is over every frame. */
+    const updateHover = () => {
+      if (!s.pointer || s.drag) {
+        s.hover = null;
+        return;
+      }
+      const pair = nearestPair(s.pointer);
+      if (pair !== null && pair !== s.lit) reveal(pair, false);
+      s.hover = pair;
     };
 
     /** Places the photo card and caption pill beside their stars; returns the leader lines to draw. */
@@ -154,10 +203,9 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
         y: clamp(pillAt.y, 16, v.height - 16),
       };
       pill.style.transform = `translate(${pillPoint.x}px, ${pillPoint.y}px) translate(${pillAt.side === 'left' ? '-100%' : '0'}, -50%)`;
-      return [
-        { from: photo, to: cardPoint, color: 'rgba(244,238,226,0.5)' },
-        { from: caption, to: pillPoint, color: 'rgba(255,107,94,0.6)' },
-      ];
+      const leaders: View['leaders'] = [{ from: caption, to: pillPoint, colour: 'accent' }];
+      if (!photoFailedRef.current) leaders.push({ from: photo, to: cardPoint, colour: 'ink' });
+      return leaders;
     };
 
     const draw = () => {
@@ -177,10 +225,11 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
       const dt = clampDt((now - s.last) / 1000);
       s.last = now;
       if (animating()) {
-        s.elapsed += dt * 1000;
-        s.time += dt;
-        if (!s.drag) s.yaw += TURN_PER_SECOND * dt;
-        if (openingProgress(s.elapsed) >= 1 && s.hover === null) {
+        // Until the figure is seen, the globe waits at its starting angle, where the opening is framed.
+        if (s.seen) s.elapsed += dt * 1000;
+        if (s.seen && !s.drag) s.yaw += TURN_PER_SECOND * dt;
+        updateHover();
+        if (s.elapsed >= OPENING_MS && s.hover === null) {
           s.sinceReveal += dt * 1000;
           if (s.sinceReveal >= SKY.revealEveryMs) revealNext(false);
         }
@@ -214,6 +263,13 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
       }
     };
 
+    // Size: CSS size × device pixel ratio, re-measured on resize and when the ratio itself changes.
+    let densityQuery: MediaQueryList | null = null;
+    const watchDensity = () => {
+      densityQuery?.removeEventListener('change', onDensityChange);
+      densityQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      densityQuery.addEventListener('change', onDensityChange);
+    };
     const resize = () => {
       s.dpr = Math.min(window.devicePixelRatio || 1, SKY.dprMax);
       s.width = canvas.clientWidth;
@@ -222,24 +278,14 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
       canvas.height = Math.round(s.height * s.dpr);
       requestDraw();
     };
+    function onDensityChange() {
+      resize();
+      watchDensity();
+    }
 
     const local = (event: PointerEvent): Point => {
       const box = canvas.getBoundingClientRect();
       return { x: event.clientX - box.left, y: event.clientY - box.top };
-    };
-    const nearestPair = ({ x, y }: Point): number | null => {
-      const v = view();
-      let best: number | null = null;
-      let bestDistance = HOVER_PX;
-      for (const star of scene.stars) {
-        const at = place(star, v);
-        const distance = Math.hypot(at.x - x, at.y - y);
-        if (at.depth > 0 && distance < bestDistance) {
-          bestDistance = distance;
-          best = star.pair;
-        }
-      }
-      return best;
     };
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
@@ -253,12 +299,9 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
         return;
       }
       if (event.pointerType !== 'mouse') return;
-      const pair = nearestPair(local(event));
-      s.hover = pair;
-      if (pair !== null && pair !== s.lit) {
-        reveal(pair, false);
-        requestDraw();
-      }
+      s.pointer = local(event);
+      updateHover();
+      requestDraw();
     };
     const onUp = (event: PointerEvent) => {
       if (!s.drag) return;
@@ -266,6 +309,7 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     };
     const onLeave = () => {
+      s.pointer = null;
       s.hover = null;
     };
     canvas.addEventListener('pointerdown', onDown);
@@ -276,16 +320,28 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
-    const visibility = new IntersectionObserver(([entry]) => {
-      s.visible = entry.isIntersecting;
-      refresh();
-    });
+    const visibility = new IntersectionObserver(
+      ([entry]) => {
+        s.visible = entry.isIntersecting;
+        const shown = entry.intersectionRect.height;
+        const wanted = SEEN_AT * Math.min(entry.boundingClientRect.height, window.innerHeight);
+        if (entry.intersectionRatio >= SEEN_AT || (entry.isIntersecting && shown >= wanted)) s.seen = true;
+        refresh();
+      },
+      { threshold: [0, 0.25, SEEN_AT, 0.75, 1] },
+    );
     visibility.observe(stage);
     const onReducedChange = () => {
       s.reduced = reducedQuery.matches;
       refresh();
     };
     reducedQuery.addEventListener('change', onReducedChange);
+    // The theme toggle swaps a class on <html>: re-read the ink and redraw.
+    const themeObserver = new MutationObserver(() => {
+      s.colours = readInk();
+      requestDraw();
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
 
     controls.current = {
       setPaused: (value) => {
@@ -304,6 +360,7 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
     };
 
     resize();
+    watchDensity();
     if (s.reduced) revealNext(false);
     setInteractive(true);
     refresh();
@@ -313,6 +370,8 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
       s.looping = false;
       resizeObserver.disconnect();
       visibility.disconnect();
+      themeObserver.disconnect();
+      densityQuery?.removeEventListener('change', onDensityChange);
       reducedQuery.removeEventListener('change', onReducedChange);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
@@ -329,6 +388,7 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
 
   // A newly revealed card or pill has to be placed once it exists, even while nothing animates.
   useEffect(() => {
+    photoFailedRef.current = photoFailed;
     controls.current?.redraw();
   }, [revealed, photoFailed]);
 
@@ -355,7 +415,7 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
         data-revealed={pair?.id ?? ''}
         tabIndex={0}
         role="group"
-        aria-label={`CLIP sky: ${pairs.length} photos and their captions. Drag, or press the left and right arrow keys, to turn the globe; press Enter to show another photo and its caption.`}
+        aria-label={`Fig. 1, the CLIP sky: ${pairs.length} photos and their captions. Drag, or press the left and right arrow keys, to turn the globe; press Enter to show another photo and its caption.`}
         onKeyDown={onKeyDown}
         className="relative aspect-square w-full rounded-lg"
       >
@@ -364,7 +424,7 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
           ref={canvasRef}
           aria-hidden="true"
           className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing"
-          style={{ touchAction: 'pan-y' }}
+          style={{ touchAction: 'pan-y pinch-zoom' }}
         />
         {pair && (
           <div
@@ -372,7 +432,7 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
             key={`card-${pair.id}`}
             data-sky-card
             hidden={photoFailed}
-            className="sky-fade pointer-events-none absolute left-0 top-0 z-10 -ml-9 -mt-9 h-[72px] w-[72px] overflow-hidden rounded-[10px] shadow-[0_0_0_1.5px_rgba(244,238,226,0.9),0_0_34px_rgba(244,238,226,0.28)]"
+            className="sky-fade pointer-events-none absolute left-0 top-0 z-10 -ml-9 -mt-9 h-[72px] w-[72px] overflow-hidden rounded-[6px] border border-foreground/15 bg-card shadow-[0_8px_24px_rgba(23,22,15,0.18)]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- a 160 px thumbnail, loaded only when revealed */}
             <img
@@ -390,7 +450,7 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
             ref={pillRef}
             key={`pill-${pair.id}`}
             data-sky-pill
-            className="sky-fade pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-full bg-night-label px-2.5 py-1 font-mono text-[0.75rem] text-white shadow-[0_2px_12px_rgba(0,0,0,0.35)]"
+            className="sky-fade pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-full bg-accent px-2.5 py-1 font-mono text-[0.75rem] text-background shadow-[0_2px_10px_rgba(23,22,15,0.2)]"
           >
             {pair.caption}
           </div>
@@ -399,19 +459,19 @@ export default function ClipSky({ pairs, children }: ClipSkyProps) {
           {announcement}
         </p>
       </div>
-      <figcaption className="mt-2 flex items-start justify-between gap-4 font-mono text-[0.6875rem] tracking-[0.06em] text-night-muted">
+      <figcaption className="mt-2 flex items-start justify-between gap-4 font-mono text-[0.6875rem] tracking-[0.04em] text-muted">
         <span className="leading-relaxed">
-          <span className="text-night-star">●</span> photo <span className="text-night-coral">●</span> caption · placed on
-          a sphere by <span className="whitespace-nowrap">CLIP ViT-L/14</span>
+          <span className="font-medium text-foreground">Fig. 1</span> · <span className="text-foreground">●</span> photo{' '}
+          <span className="text-accent">●</span> caption · placed on a sphere by{' '}
+          <span className="whitespace-nowrap">CLIP ViT-L/14</span>
           {interactive ? ' · drag to turn' : ''}
         </span>
         {interactive && (
           <button
             type="button"
             data-sky-pause
-            aria-pressed={paused}
             onClick={() => setPaused((value) => !value)}
-            className="shrink-0 rounded-full border border-night-ink/30 px-3 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-night-ink transition-colors hover:border-night-coral hover:text-night-coral"
+            className="shrink-0 rounded-full border border-rule px-3 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-foreground transition-colors hover:border-accent hover:text-accent"
           >
             {paused ? 'Play' : 'Pause'}
           </button>

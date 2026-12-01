@@ -27,6 +27,6 @@ export interface ClipSkyData {
   /** One line on how the coordinates were computed. */
   method: string;
   pairs: SkyPair[];
-  /** Markdown for the "What am I looking at?" note, written by hand. */
+  /** Markdown for the note beside Fig. 1, written by hand. */
   note: string;
 }

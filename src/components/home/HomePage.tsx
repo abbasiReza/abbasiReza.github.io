@@ -1,5 +1,4 @@
 import Hero, { type HeroContent } from '@/components/home/Hero';
-import SkySection from '@/components/home/SkySection';
 import About from '@/components/home/About';
 import SelectedPublications from '@/components/home/SelectedPublications';
 import News, { type NewsItem } from '@/components/home/News';
@@ -7,6 +6,7 @@ import Timeline from '@/components/home/Timeline';
 import type { TimelineItem } from '@/lib/validateContent';
 import type { SiteConfig } from '@/lib/config';
 import type { Publication } from '@/types/publication';
+import type { ClipSkyData } from '@/lib/skyTypes';
 
 /** A homepage section from content/about.toml, with its data loaded on the server. */
 export interface SectionConfig {
@@ -17,6 +17,10 @@ export interface SectionConfig {
   filter?: string;
   limit?: number;
   content?: string;
+  /** Publications only: the CLIP sky data shown as Fig. 1, and the sentence beside it. */
+  figure?: string;
+  lead?: string;
+  sky?: ClipSkyData;
   publications?: Publication[];
   items?: NewsItem[];
   timeline?: TimelineItem[];
@@ -44,7 +48,13 @@ function renderSection(section: SectionConfig) {
       return <About key={section.id} content={section.content || ''} title={section.title} />;
     case 'publications':
       return (
-        <SelectedPublications key={section.id} publications={section.publications || []} title={section.title} />
+        <SelectedPublications
+          key={section.id}
+          publications={section.publications || []}
+          title={section.title}
+          lead={section.lead}
+          sky={section.sky}
+        />
       );
     case 'list':
       return <News key={section.id} items={section.items || []} title={section.title} limit={section.limit} />;
@@ -55,7 +65,7 @@ function renderSection(section: SectionConfig) {
   }
 }
 
-/** The homepage, rendered on the server: who Reza is, then the CLIP sky band, then the sections. */
+/** The homepage, rendered on the server: who Reza is, then the sections (Selected research opens with Fig. 1, the CLIP sky). */
 export default function HomePage({ data }: { data: HomePageLocaleData }) {
   return (
     <>
@@ -69,7 +79,6 @@ export default function HomePage({ data }: { data: HomePageLocaleData }) {
           emailFallback={data.emailFallback}
         />
       </div>
-      <SkySection sky={data.hero.sky} />
       <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
         {data.pagesToShow.map((page) => (
           <div key={page.id} className="space-y-16 py-14 md:space-y-20 md:py-20">

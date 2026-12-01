@@ -3,8 +3,9 @@ import type { ClipSkyData, Vec3 } from '@/lib/skyTypes';
 
 /**
  * A still frame of the CLIP sky as SVG: the globe, a few meridians and parallels, and one circle per
- * star, at the animation's starting angle. Rendered on the server, so the band is never empty before
- * (or without) JavaScript; the animated canvas draws the same geometry over it.
+ * star, at the animation's starting angle, in the page's ink (photos) and accent (captions). Rendered on
+ * the server, so Fig. 1 is never empty before (or without) JavaScript; the canvas (drawSky) draws the
+ * same geometry, with the same weights, over it.
  */
 
 const MERIDIANS = [0, 30, 60, 90, 120, 150];
@@ -69,30 +70,30 @@ export default function StillGlobe({ data, label }: StillGlobeProps) {
       className="block h-full w-full"
     >
       <defs>
-        <radialGradient id="still-globe-fill" cx="0.32" cy="0.28" r="0.85">
-          <stop offset="0" stopColor="#5c68a0" stopOpacity="0.22" />
-          <stop offset="1" stopColor="#1e2234" stopOpacity="0.06" />
+        <radialGradient id="still-globe-fill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" fx="-0.36" fy="-0.44">
+          <stop offset="0" stopColor="var(--foreground)" stopOpacity="0" />
+          <stop offset="1" stopColor="var(--foreground)" stopOpacity="0.05" />
         </radialGradient>
       </defs>
-      <circle r="1" fill="url(#still-globe-fill)" stroke="var(--night-ink)" strokeOpacity="0.13" strokeWidth="0.006" />
+      <circle r="1" fill="url(#still-globe-fill)" stroke="var(--foreground)" strokeOpacity="0.2" strokeWidth="0.005" />
       {graticule().map((segment, i) => (
         <path
           key={i}
           d={segment.d}
           fill="none"
-          stroke="var(--night-ink)"
-          strokeOpacity={segment.near ? 0.1 : 0.035}
-          strokeWidth="0.005"
+          stroke="var(--foreground)"
+          strokeOpacity={segment.near ? 0.12 : 0.05}
+          strokeWidth="0.004"
         />
       ))}
       {stars.map((star, i) => {
         const near = (star.depth + 1) / 2;
         const radius = (star.kind === 'photo' ? 0.018 : 0.016) * (0.55 + 0.6 * near);
-        const opacity = round(0.18 + 0.82 * near);
-        const fill = star.kind === 'photo' ? 'var(--night-star)' : 'var(--night-coral)';
+        const opacity = round(0.15 + 0.8 * near);
+        const fill = star.kind === 'photo' ? 'var(--foreground)' : 'var(--accent)';
         return (
           <g key={i}>
-            <circle cx={round(star.x)} cy={round(star.y)} r={round(radius * 3.2)} fill={fill} opacity={round(opacity * 0.14)} />
+            <circle cx={round(star.x)} cy={round(star.y)} r={round(radius * 2.8)} fill={fill} opacity={round(opacity * 0.12)} />
             <circle data-star={star.kind} cx={round(star.x)} cy={round(star.y)} r={round(radius)} fill={fill} opacity={opacity} />
           </g>
         );

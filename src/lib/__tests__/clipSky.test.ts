@@ -95,7 +95,31 @@ describe('the committed sky data', () => {
     expect(sky.pairs).toHaveLength(48);
     expect(sky.model).toBe('ViT-L-14-quickgelu');
   });
+
+  it('states in its note the angles the data shows: a caption to its own photo, and to the other photos', () => {
+    const sky = validateClipSky(requireJsonContent(F), F);
+    const own = median(sky.pairs.map((pair) => degreesBetween(pair.text, pair.image)));
+    const others = median(
+      sky.pairs.flatMap((pair, i) => sky.pairs.filter((_, j) => j !== i).map((other) => degreesBetween(pair.text, other.image))),
+    );
+    const stated = [...sky.note.matchAll(/about (\d+)°/g)].map((match) => Number(match[1]));
+    const hint = `content/${F}: note: say how far a caption typically sits from its own photo and from the other photos ("about ${Math.round(own)}°", "about ${Math.round(others)}°")`;
+    expect(stated, hint).toHaveLength(2);
+    expect(Math.abs(stated[0] - own), hint).toBeLessThanOrEqual(5);
+    expect(Math.abs(stated[1] - others), hint).toBeLessThanOrEqual(5);
+  });
 });
+
+function degreesBetween(a: [number, number, number], b: [number, number, number]): number {
+  const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return (Math.acos(Math.max(-1, Math.min(1, dot))) * 180) / Math.PI;
+}
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((x, y) => x - y);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
 
 describe('modelLabel', () => {
   it('labels OpenAI quickgelu weights as "OpenAI CLIP ViT-L/14"', () => {

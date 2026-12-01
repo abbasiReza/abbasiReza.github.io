@@ -17,11 +17,16 @@ export const SKY = {
 /** The globe's radius is 1; the still SVG and the canvas both span ±GLOBE_VIEW around the centre. */
 export const GLOBE_VIEW = 1.12;
 
-const OPENING_HOLD_MS = 1000;
-const OPENING_GLIDE_MS = 3000;
+/** The opening: the stars pull apart from their real positions (the modality gap), hold, then merge back. */
+export const OPENING_MS = 4000;
+const OPENING_PULL_MS = 800;
+const OPENING_HOLD_MS = 600;
 const MAX_FRAME_SECONDS = 0.05;
 const GAP_SHIFT = 2.4;
 const GAP_SQUASH = 0.5;
+/** Where the opening pulls each kind, seen from the starting angle: this far to the side, this far toward the viewer. */
+const GAP_SIDE = 0.8;
+const GAP_FRONT = 0.6;
 const NEAR_CENTRE_PX = 30;
 
 function normalise(v: Vec3): Vec3 {
@@ -38,6 +43,17 @@ export function rotate(p: Vec3, yaw: number, pitch: number): Vec3 {
   const cp = Math.cos(pitch);
   const sp = Math.sin(pitch);
   return [x, p[1] * cp - z * sp, p[1] * sp + z * cp];
+}
+
+/** The inverse of rotate: undo the pitch, then the yaw. */
+function unrotate(p: Vec3, yaw: number, pitch: number): Vec3 {
+  const cp = Math.cos(pitch);
+  const sp = Math.sin(pitch);
+  const y = p[1] * cp + p[2] * sp;
+  const z = -p[1] * sp + p[2] * cp;
+  const cy = Math.cos(yaw);
+  const sy = Math.sin(yaw);
+  return [p[0] * cy - z * sy, y, p[0] * sy + z * cy];
 }
 
 /** Orthographic projection: x to the right, y up (screen y grows down), depth = z (+1 faces the viewer). */
@@ -65,9 +81,17 @@ export function arcPoints(a: Vec3, b: Vec3, segments: number): Vec3[] {
   return Array.from({ length: segments + 1 }, (_, i) => slerp(a, b, i / segments));
 }
 
-/** Where a star starts in the opening: photos (−1) pushed left, captions (+1) pushed right. */
+/**
+ * Where a star starts in the opening, as seen from the starting angle: photos (−1) in a cluster to the
+ * front left, captions (+1) to the front right, each star keeping a little of its real position.
+ */
 export function gapStart(p: Vec3, side: -1 | 1): Vec3 {
-  return normalise([p[0] + side * GAP_SHIFT, p[1] * GAP_SQUASH, p[2] * GAP_SQUASH]);
+  const pull = unrotate([side * GAP_SIDE, 0, GAP_FRONT], SKY.initialYaw, SKY.initialPitch);
+  return normalise([
+    pull[0] * GAP_SHIFT + p[0] * GAP_SQUASH,
+    pull[1] * GAP_SHIFT + p[1] * GAP_SQUASH,
+    pull[2] * GAP_SHIFT + p[2] * GAP_SQUASH,
+  ]);
 }
 
 export function easeInOutCubic(t: number): number {
@@ -75,9 +99,15 @@ export function easeInOutCubic(t: number): number {
   return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
 }
 
-/** 0 during the hold, eased to 1 over the glide, then 1 for good. */
-export function openingProgress(elapsedMs: number): number {
-  return easeInOutCubic((elapsedMs - OPENING_HOLD_MS) / OPENING_GLIDE_MS);
+/**
+ * How far each star sits toward its real position during the opening: 1 at the start (matching the
+ * still frame, so the hand-over never jumps), 0 while pulled apart, then back to 1 for good.
+ */
+export function openingMix(elapsedMs: number): number {
+  if (elapsedMs <= 0) return 1;
+  if (elapsedMs < OPENING_PULL_MS) return 1 - easeInOutCubic(elapsedMs / OPENING_PULL_MS);
+  if (elapsedMs < OPENING_PULL_MS + OPENING_HOLD_MS) return 0;
+  return easeInOutCubic((elapsedMs - OPENING_PULL_MS - OPENING_HOLD_MS) / (OPENING_MS - OPENING_PULL_MS - OPENING_HOLD_MS));
 }
 
 /** Frame time in seconds, capped so a hidden tab or a dropped frame never makes the globe jump. */

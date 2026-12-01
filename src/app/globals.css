@@ -45,15 +45,6 @@
   --error: #b51f1f;
   --info: #2b6cb0;
 
-  /* The homepage's CLIP sky band is night-dark in both themes, so these are not redefined in .dark. */
-  --night-bg: #0b0c11;
-  --night-glow: #1b1d28;
-  --night-ink: #eceae4;
-  --night-soft: #c9c6bd;
-  --night-muted: #a19e95;
-  --night-star: #f4eee2;
-  --night-coral: #ff6b5e;
-  --night-label: #b51f1f;
 }
 
 .dark {
@@ -115,13 +106,6 @@
   --color-error: var(--error);
   --color-info: var(--info);
 
-  --color-night-bg: var(--night-bg);
-  --color-night-ink: var(--night-ink);
-  --color-night-soft: var(--night-soft);
-  --color-night-muted: var(--night-muted);
-  --color-night-star: var(--night-star);
-  --color-night-coral: var(--night-coral);
-  --color-night-label: var(--night-label);
 
   /* Font families come from next/font variables set on <html> in layout.tsx. */
   --font-sans: var(--font-source-sans-3), ui-sans-serif, system-ui, sans-serif;
@@ -184,17 +168,6 @@
 /* Card surface */
 .card-bg {
   background-color: var(--card);
-}
-
-/* The homepage hero band: a night sky in both themes. */
-.night-band {
-  background-color: var(--night-bg);
-  background-image: radial-gradient(120% 120% at 72% 40%, var(--night-glow) 0%, #101119 46%, var(--night-bg) 100%);
-  color: var(--night-ink);
-}
-
-.night-band :focus-visible {
-  outline-color: var(--night-coral);
 }
 
 /* Scrollbar */

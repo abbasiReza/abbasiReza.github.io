@@ -16,8 +16,10 @@ const OUT = 'out';
 // today's wording, so a routine edit on github.com still deploys, and a mismatch names the file.
 const ABOUT = parse(readFileSync('content/about.toml', 'utf8'));
 const CONFIG = parse(readFileSync('content/config.toml', 'utf8'));
-const SKY_FILE = `content/${ABOUT.hero?.sky ?? 'demo/clip-sky.json'}`;
-const SKY = JSON.parse(readFileSync(SKY_FILE, 'utf8'));
+/** The publications section that opens with Fig. 1 (the CLIP sky), if about.toml names one. */
+const FIGURE_SECTION = (ABOUT.sections ?? []).find((section) => section.type === 'publications' && section.figure);
+const SKY_FILE = FIGURE_SECTION ? `content/${FIGURE_SECTION.figure}` : null;
+const SKY = SKY_FILE ? JSON.parse(readFileSync(SKY_FILE, 'utf8')) : null;
 const BIB_ENTRIES = bibEntries(readFileSync('content/publications.bib', 'utf8'));
 /** The contact address from content/config.toml: never in the pages as plain text, but in the CV PDF. */
 const CONTACT_EMAIL = CONFIG.social?.email ?? '';
@@ -124,27 +126,37 @@ for (const needle of [CONTACT_EMAIL, 'reza.abbasi.uni@gmail.com'].filter(Boolean
   check(Boolean(tagline) && home.includes(tagline), `content/about.toml: hero.tagline ("${tagline}") is not on the homepage`);
 }
 
-// --- Hero band: the CLIP sky, honest and self-contained ---
+// --- Fig. 1: the CLIP sky opens Selected research, honest and self-contained ---
 {
   const html = raw.get('index.html') ?? '';
-  check(html.includes('data-clip-sky'), 'out/index.html: the CLIP sky band is missing');
-  // count markup only: the inline RSC payload repeats attribute names as JSON
-  const stars = (SKY.pairs?.length ?? 0) * 2;
-  check((html.match(/<circle[^>]*data-star/g)?.length ?? 0) === stars, `out/index.html: the still globe should draw ${stars} stars (2 × the pairs in ${SKY_FILE})`);
-  check(pageText('index.html').includes('CLIP ViT-L/14'), 'out/index.html: the sky does not name the model');
-  check(pageText('index.html').includes('Unsplash'), 'out/index.html: photo credits are missing');
+  const home = pageText('index.html');
   const avatar = CONFIG.author?.avatar ?? '';
   check(Boolean(avatar) && html.includes(avatar), `content/config.toml: author.avatar ("${avatar}") is not on the homepage`);
   check(!/picsum\.photos|images\.unsplash\.com|<img[^>]+src="https?:/.test(html), 'out/index.html loads images from another site');
-}
-
-// --- Reza's order: me first, then the CLIP sky, then the research ---
-{
-  const html = raw.get('index.html') ?? '';
-  const me = html.indexOf('id="hero-name"');
-  const sky = html.indexOf('data-clip-sky');
-  const research = html.indexOf('data-card="selected"');
-  check(me > -1 && sky > me && research > sky, 'out/index.html: the order should be the hero (me), then the CLIP sky, then Selected research');
+  check(!html.includes('night-band'), 'out/index.html: the old dark sky band is still there');
+  if (SKY) {
+    check(html.includes('data-clip-sky'), `content/about.toml: section "${FIGURE_SECTION.id}" names figure "${FIGURE_SECTION.figure}", but out/index.html has no CLIP sky`);
+    // count markup only: the inline RSC payload repeats attribute names as JSON
+    const stars = (SKY.pairs?.length ?? 0) * 2;
+    check((html.match(/<circle[^>]*data-star/g)?.length ?? 0) === stars, `out/index.html: the still globe should draw ${stars} stars (2 × the pairs in ${SKY_FILE})`);
+    check(home.includes('Fig. 1'), 'out/index.html: the CLIP sky is not captioned as Fig. 1');
+    check(home.includes('CLIP ViT-L/14'), 'out/index.html: the CLIP sky does not name the model');
+    const unsplash = (SKY.pairs ?? []).some((pair) => /(^|\.)unsplash\.com$/.test(new URL(pair.credit?.url ?? 'https://invalid').hostname));
+    const creditsLabel = unsplash ? 'Photos from Unsplash' : 'Photo credits';
+    check(home.includes(creditsLabel), `out/index.html: the photo credits ("${creditsLabel}", from ${SKY_FILE}) are missing`);
+    const lead = markdownText(FIGURE_SECTION.lead ?? '');
+    check(!lead || home.includes(lead), `content/about.toml: section "${FIGURE_SECTION.id}": lead ("${lead}") is not on the homepage`);
+    check(!/Fig\. \d/.test(lead) || html.includes('Fig. '), 'out/index.html: "Fig." and its number can be split across two lines in the lead');
+    // Reza's order: me first, then Selected research, which opens with Fig. 1 before its cards.
+    const me = html.indexOf('id="hero-name"');
+    const research = html.indexOf('id="selected-research"');
+    const figure = html.indexOf('data-clip-sky');
+    const card = html.indexOf('data-card="selected"');
+    check(
+      me > -1 && research > me && figure > research && card > figure,
+      'out/index.html: the order should be the hero (me), then Selected research opening with Fig. 1 (the CLIP sky), then its cards',
+    );
+  }
 }
 
 // --- Every entry in content/publications.bib is on /publications/, with its award ---

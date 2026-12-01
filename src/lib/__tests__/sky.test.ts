@@ -7,7 +7,8 @@ import {
   easeInOutCubic,
   gapStart,
   labelAnchor,
-  openingProgress,
+  OPENING_MS,
+  openingMix,
   pickFacingPair,
   project,
   rotate,
@@ -78,14 +79,21 @@ describe('arcPoints', () => {
 });
 
 describe('gapStart', () => {
-  it('puts photos (side −1) on the left and captions (side +1) on the right, on the sphere', () => {
+  it('keeps every star on the unit sphere', () => {
     for (const v of seededUnitVectors(20)) {
-      const left = gapStart(v, -1);
-      const right = gapStart(v, 1);
-      expect(left[0]).toBeLessThan(0);
-      expect(right[0]).toBeGreaterThan(0);
-      expect(length(left)).toBeCloseTo(1, 12);
-      expect(length(right)).toBeCloseTo(1, 12);
+      expect(length(gapStart(v, -1))).toBeCloseTo(1, 12);
+      expect(length(gapStart(v, 1))).toBeCloseTo(1, 12);
+    }
+  });
+
+  it('shows both kinds on the near side at the starting angle: photos left of centre, captions right', () => {
+    for (const v of seededUnitVectors(20)) {
+      const photo = project(rotate(gapStart(v, -1), SKY.initialYaw, SKY.initialPitch), 0, 0, 1);
+      const caption = project(rotate(gapStart(v, 1), SKY.initialYaw, SKY.initialPitch), 0, 0, 1);
+      expect(photo.x).toBeLessThan(-0.4);
+      expect(caption.x).toBeGreaterThan(0.4);
+      expect(photo.depth).toBeGreaterThan(0.2);
+      expect(caption.depth).toBeGreaterThan(0.2);
     }
   });
 });
@@ -103,13 +111,22 @@ describe('easeInOutCubic', () => {
   });
 });
 
-describe('openingProgress', () => {
-  it('holds for 1 s, glides over 3 s, then stays at 1 however long the tab was away', () => {
-    expect(openingProgress(0)).toBe(0);
-    expect(openingProgress(1000)).toBe(0);
-    expect(openingProgress(2500)).toBeCloseTo(0.5);
-    expect(openingProgress(4000)).toBe(1);
-    expect(openingProgress(9e9)).toBe(1);
+describe('openingMix', () => {
+  it('starts at the real positions, pulls apart, holds, merges back, then stays however long the tab was away', () => {
+    expect(openingMix(0)).toBe(1);
+    expect(openingMix(800)).toBe(0);
+    expect(openingMix(1100)).toBe(0);
+    expect(openingMix(1400)).toBe(0);
+    expect(openingMix(OPENING_MS)).toBe(1);
+    expect(openingMix(9e9)).toBe(1);
+  });
+
+  it('never jumps, so the still frame can hand over to the canvas at any moment', () => {
+    let previous = openingMix(0);
+    for (let t = 10; t <= OPENING_MS + 500; t += 10) {
+      expect(Math.abs(openingMix(t) - previous)).toBeLessThan(0.05);
+      previous = openingMix(t);
+    }
   });
 });
 

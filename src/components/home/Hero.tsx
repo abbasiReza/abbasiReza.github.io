@@ -3,13 +3,11 @@ import ReactMarkdown from 'react-markdown';
 import EmailLink from '@/components/ui/EmailLink';
 import MarkdownLink from '@/components/ui/MarkdownLink';
 import type { SiteConfig } from '@/lib/config';
-import type { ClipSkyData } from '@/lib/skyTypes';
 
 export interface HeroContent {
   tagline: string;
   roleMarkdown: string;
   bioMarkdown: string;
-  sky: ClipSkyData;
 }
 
 interface HeroProps {

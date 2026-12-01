@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Browser check of the homepage CLIP sky (the animated globe in the hero band).
+ * Browser check of the homepage CLIP sky (Fig. 1, the animated globe that opens Selected research).
  * Serve the build first:   npx serve out -l 4173
  * Then:                    npm run check:sky [-- http://localhost:4173/]
  */
@@ -66,6 +66,10 @@ const showSky = (page) => page.locator(STAGE).scrollIntoViewIfNeeded();
 
 await scenario('desktop', async () => {
   const { page, context, consoleErrors } = await open();
+  check(
+    (await page.locator('section[aria-labelledby="selected-research"] [data-clip-sky-stage]').count()) === 1,
+    'layout: the CLIP figure is not inside Selected research',
+  );
   await showSky(page);
   check((await waitFor(page, 'data-state', (s) => s === 'opening', 3000)) === 'opening', 'desktop: the sky does not start with its opening');
   check((await waitFor(page, 'data-state', (s) => s === 'turning', 6000)) === 'turning', 'desktop: the opening does not hand over to turning within 6 s');
@@ -87,7 +91,8 @@ await scenario('desktop', async () => {
 
   const pause = page.locator('[data-sky-pause]');
   await pause.click();
-  check((await pause.getAttribute('aria-pressed')) === 'true', 'pause: aria-pressed is not "true"');
+  check((await pause.innerText()).trim().toLowerCase() === 'play', 'pause: the button does not offer "Play" once paused');
+  check((await pause.getAttribute('aria-pressed')) === null, 'pause: a button whose label changes should not also be a toggle (aria-pressed)');
   check((await attr(page, 'data-state')) === 'paused', 'pause: the state is not "paused"');
   check(await yawSteady(page, 1000), 'pause: the globe keeps turning');
 
@@ -124,12 +129,24 @@ await scenario('email', async () => {
   await context.close();
 });
 
-await scenario('first screen', async () => {
-  // Reza's order puts the sky under the intro; a slice of it should still invite the scroll.
+await scenario('read the hero first', async () => {
+  // The opening waits until the figure is mostly in view, so a visitor who reads the intro first still sees it.
   const { page, context } = await open({ width: 1280, height: 800 });
-  const box = await page.locator(STAGE).boundingBox();
-  const visible = box ? Math.round(800 - box.y) : 0;
-  check(visible >= 120, `1280×800: only ${visible} px of the globe shows in the first screen (want ≥ 120)`);
+  await page.waitForTimeout(5000);
+  const before = await attr(page, 'data-state');
+  check(before === 'opening' || before === 'offscreen', `read the hero first: after 5 s at the top the opening is already over (state ${before})`);
+  // A quarter of the figure peeking in: the globe waits at its starting angle, so the opening's two
+  // clusters (photos left, captions right) face the viewer when it plays.
+  const startYaw = await attr(page, 'data-yaw');
+  await page.evaluate((selector) => {
+    const box = document.querySelector(selector).getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + box.top + box.height * 0.25 - window.innerHeight, behavior: 'instant' });
+  }, STAGE);
+  await page.waitForTimeout(1500);
+  check((await attr(page, 'data-yaw')) === startYaw, 'read the hero first: the globe turns before its opening has played (a quarter of it in view)');
+  await showSky(page);
+  check((await waitFor(page, 'data-state', (s) => s === 'opening', 2000)) === 'opening', 'read the hero first: the opening does not play once the figure is in view');
+  check((await waitFor(page, 'data-state', (s) => s === 'turning', 7000)) === 'turning', 'read the hero first: the opening never hands over to turning');
   await context.close();
 });
 
@@ -158,7 +175,10 @@ await scenario('390 px', async () => {
   await waitFor(page, 'data-state', (s) => s === 'turning', 7000);
   check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) === 0, '390 px: horizontal overflow');
   const canvas = page.locator(`${STAGE} canvas`);
-  check((await canvas.evaluate((el) => getComputedStyle(el).touchAction)) === 'pan-y', '390 px: the canvas does not let vertical swipes scroll the page (touch-action)');
+  check(
+    (await canvas.evaluate((el) => getComputedStyle(el).touchAction)) === 'pan-y pinch-zoom',
+    '390 px: the canvas should let vertical swipes scroll and pinches zoom the page (touch-action: pan-y pinch-zoom)',
+  );
   const box = await canvas.boundingBox();
   check(box !== null && box.width >= 280, `390 px: the globe is only ${box?.width ?? 0} px wide`);
   await page.locator('[data-sky-pause]').click();
@@ -198,16 +218,16 @@ await scenario('failed photo', async () => {
 });
 
 await scenario('theme', async () => {
-  const background = async (colorScheme) => {
+  // Fig. 1 is drawn in the page's own ink, so its stars change with the light and dark themes.
+  const starFill = async (colorScheme) => {
     const { page, context } = await open({ colorScheme });
-    const value = await page.locator('section[data-clip-sky]').evaluate((el) => {
-      const style = getComputedStyle(el);
-      return `${style.backgroundColor} ${style.backgroundImage}`;
-    });
+    const value = await page.locator('[data-star="photo"]').first().evaluate((el) => getComputedStyle(el).fill);
     await context.close();
     return value;
   };
-  check((await background('light')) === (await background('dark')), 'theme: the band background differs between light and dark');
+  const light = await starFill('light');
+  const dark = await starFill('dark');
+  check(light !== dark, `theme: the figure's photo stars do not follow the theme (${light} in both)`);
 });
 
 await browser.close();

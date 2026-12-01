@@ -6,11 +6,16 @@ import AuthorList from '@/components/publications/AuthorList';
 import VenueBadge from '@/components/publications/VenueBadge';
 import PaperLinks from '@/components/publications/PaperLinks';
 import SectionHeader from '@/components/home/SectionHeader';
+import ResearchFigure from '@/components/home/ResearchFigure';
+import type { ClipSkyData } from '@/lib/skyTypes';
 import { hasEqualContribution } from '@/lib/publicationFormat';
 
 interface SelectedPublicationsProps {
   publications: Publication[];
   title?: string;
+  /** Fig. 1 (the CLIP sky) and the sentence beside it, shown above the cards when about.toml names a figure. */
+  lead?: string;
+  sky?: ClipSkyData;
 }
 
 function Teaser({ pub }: { pub: Publication }) {
@@ -34,7 +39,7 @@ function Teaser({ pub }: { pub: Publication }) {
   );
 }
 
-export default function SelectedPublications({ publications, title = 'Selected research' }: SelectedPublicationsProps) {
+export default function SelectedPublications({ publications, title = 'Selected research', lead, sky }: SelectedPublicationsProps) {
   return (
     <section aria-labelledby="selected-research">
       <SectionHeader
@@ -49,6 +54,7 @@ export default function SelectedPublications({ publications, title = 'Selected r
           </Link>
         }
       />
+      {sky && <ResearchFigure sky={sky} lead={lead} />}
       <div className="grid gap-x-10 gap-y-14 min-[720px]:grid-cols-2">
         {publications.map((pub) => (
           <article key={pub.id} data-card="selected" data-pub={pub.id} className="group flex min-w-0 flex-col">

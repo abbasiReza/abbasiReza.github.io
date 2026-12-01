@@ -21,9 +21,14 @@ function processSections(sections: SectionConfig[], locale?: string): SectionCon
         const filteredPubs = section.filter === 'selected'
           ? allPubs.filter((p) => p.selected)
           : allPubs;
+        // A section can open with Fig. 1, the CLIP sky (`figure` in about.toml names its data).
+        const sky = section.figure
+          ? validateClipSky(requireJsonContent(section.figure, locale), section.figure)
+          : undefined;
         return {
           ...section,
           publications: filteredPubs.slice(0, section.limit || 5),
+          sky,
         };
       }
       case 'list': {
@@ -66,7 +71,6 @@ function loadPageDataForLocale(locale: string | undefined): HomePageLocaleData {
       tagline: hero.tagline,
       roleMarkdown: hero.role,
       bioMarkdown,
-      sky: validateClipSky(requireJsonContent(hero.sky, locale), hero.sky),
     },
     pagesToShow: [{
       type: 'about',
