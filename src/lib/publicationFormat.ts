@@ -5,9 +5,10 @@ export interface PaperLink {
   href: string;
 }
 
-/** Short venue label for badges: "CVPR 2025", or just the year when there is no abbr. */
+/** Short venue label for badges: "CVPR 2025"; without an abbr, the venue's name and year, or just the year. */
 export function venueShort(pub: Publication): string {
-  return pub.abbr ? `${pub.abbr} ${pub.year}` : String(pub.year);
+  const name = pub.abbr ?? pub.journal ?? pub.conference;
+  return name ? `${name} ${pub.year}` : String(pub.year);
 }
 
 /** Full venue line: "Journal of Endodontics 50(2):144–153.e2". */

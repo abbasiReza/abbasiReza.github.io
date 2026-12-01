@@ -18,7 +18,13 @@ function pub(overrides: Partial<Publication>): Publication {
 
 describe('venueShort', () => {
   it('joins abbr and year', () => expect(venueShort(pub({ abbr: 'CVPR', year: 2025 }))).toBe('CVPR 2025'));
-  it('falls back to the year', () => expect(venueShort(pub({ year: 2024 }))).toBe('2024'));
+  it('falls back to the venue name, then to the year alone', () => {
+    expect(venueShort(pub({ journal: 'Journal of Endodontics', year: 2024 }))).toBe('Journal of Endodontics 2024');
+    expect(venueShort(pub({ conference: 'European Conference on Artificial Intelligence', year: 2024 }))).toBe(
+      'European Conference on Artificial Intelligence 2024',
+    );
+    expect(venueShort(pub({ year: 2024 }))).toBe('2024');
+  });
 });
 
 describe('venueFull', () => {

@@ -140,6 +140,13 @@ const PUBLICATION_TITLES = [
   }
 }
 
+// --- Any page that stars an equal-contribution author also explains the star ---
+for (const [path, text] of raw) {
+  if (path.endsWith('.html') && text.includes('(equal contribution)')) {
+    check(visibleText(text).includes('* Equal contribution'), `out/${path} stars equal contributors but has no "* Equal contribution" legend`);
+  }
+}
+
 // --- Nothing unpublished, nothing left over from the PRISM demo ---
 {
   const leaks = [...raw]

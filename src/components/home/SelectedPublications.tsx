@@ -6,6 +6,7 @@ import AuthorList from '@/components/publications/AuthorList';
 import VenueBadge from '@/components/publications/VenueBadge';
 import PaperLinks from '@/components/publications/PaperLinks';
 import SectionHeader from '@/components/home/SectionHeader';
+import { hasEqualContribution } from '@/lib/publicationFormat';
 
 interface SelectedPublicationsProps {
   publications: Publication[];
@@ -68,6 +69,9 @@ export default function SelectedPublications({ publications, title = 'Selected r
           </article>
         ))}
       </div>
+      {hasEqualContribution(publications) && (
+        <p className="mt-10 font-mono text-[0.75rem] uppercase tracking-[0.12em] text-muted">* Equal contribution</p>
+      )}
     </section>
   );
 }
