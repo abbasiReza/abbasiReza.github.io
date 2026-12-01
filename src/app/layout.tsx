@@ -7,7 +7,6 @@ import { ThemeProvider } from '@/components/ui/ThemeProvider';
 import { LocaleProvider } from '@/components/ui/LocaleProvider';
 import { getConfig } from '@/lib/config';
 import { getRuntimeI18nConfig } from '@/lib/i18n/config';
-import type { SiteConfig } from '@/lib/config';
 
 // Fonts are downloaded at build time and served from this site (no runtime requests to Google).
 // Only the headline face is preloaded (it is the largest element above the fold).
@@ -113,31 +112,6 @@ function buildLocaleBootstrapScript(config: ReturnType<typeof getRuntimeI18nConf
   `;
 }
 
-function buildLocalizedConfigMaps(
-  locales: string[]
-): {
-  navigationByLocale: Record<string, SiteConfig['navigation']>;
-  siteTitleByLocale: Record<string, string>;
-  lastUpdatedByLocale: Record<string, string | undefined>;
-} {
-  const navigationByLocale: Record<string, SiteConfig['navigation']> = {};
-  const siteTitleByLocale: Record<string, string> = {};
-  const lastUpdatedByLocale: Record<string, string | undefined> = {};
-
-  for (const locale of locales) {
-    const localizedConfig = getConfig(locale);
-    navigationByLocale[locale] = localizedConfig.navigation;
-    siteTitleByLocale[locale] = localizedConfig.site.title;
-    lastUpdatedByLocale[locale] = localizedConfig.site.last_updated;
-  }
-
-  return {
-    navigationByLocale,
-    siteTitleByLocale,
-    lastUpdatedByLocale,
-  };
-}
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -145,13 +119,8 @@ export default function RootLayout({
 }>) {
   const config = getConfig();
   const runtimeI18n = getRuntimeI18nConfig(config.i18n);
-  const targetLocales = runtimeI18n.enabled ? runtimeI18n.locales : [runtimeI18n.defaultLocale];
-
-  const {
-    navigationByLocale,
-    siteTitleByLocale,
-    lastUpdatedByLocale,
-  } = buildLocalizedConfigMaps(targetLocales);
+  // Stamped at build time, so the footer always shows when the live site was last deployed.
+  const lastUpdated = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <html
@@ -190,22 +159,11 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <ThemeProvider>
           <LocaleProvider config={runtimeI18n}>
-            <Navigation
-              items={config.navigation}
-              siteTitle={config.site.title}
-              enableOnePageMode={config.features.enable_one_page_mode}
-              i18n={runtimeI18n}
-              itemsByLocale={navigationByLocale}
-              siteTitleByLocale={siteTitleByLocale}
-            />
-            <main className="min-h-screen pt-16 lg:pt-20">
+            <Navigation items={config.navigation} siteTitle={config.site.title} />
+            <main className="min-h-[70vh]">
               {children}
             </main>
-            <Footer
-              lastUpdated={config.site.last_updated}
-              lastUpdatedByLocale={lastUpdatedByLocale}
-              defaultLocale={runtimeI18n.defaultLocale}
-            />
+            <Footer lastUpdated={lastUpdated} ownerName={config.author.name} />
           </LocaleProvider>
         </ThemeProvider>
       </body>
