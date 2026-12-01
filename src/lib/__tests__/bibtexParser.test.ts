@@ -34,6 +34,54 @@ function errorOf(bib: string): BibTeXValidationError {
   throw new Error('expected a BibTeXValidationError');
 }
 
+describe('parseBibTeX syntax errors (typos made in the github.com editor)', () => {
+  // The broken entry starts on line 8; its fields are on lines 9 to 13.
+  const good = '@article{good2024,\n  title = {Good},\n  author = {A, B},\n  journal = {J},\n  year = {2024}\n}\n\n';
+  const bad = (fields: string) => `${good}@article{bad2025,\n${fields}\n}\n`;
+
+  it('names the line and entry for a missing comma between fields', () => {
+    const message = errorOf(bad('  title = {T}\n  author = {A, B},\n  journal = {J},\n  year = {2025}')).message;
+    expect(message).toMatch(/line 10 \(entry "bad2025"\)/);
+    expect(message).toMatch(/comma/);
+  });
+
+  it('names the line and entry for a missing equals sign', () => {
+    expect(errorOf(bad('  title {T},\n  author = {A, B},\n  journal = {J},\n  year = {2025}')).message).toMatch(
+      /line 9 \(entry "bad2025"\).*"="/,
+    );
+  });
+
+  it('explains a month written as a bare word', () => {
+    expect(
+      errorOf(bad('  title = {T},\n  author = {A, B},\n  journal = {J},\n  year = {2025},\n  month = june')).message,
+    ).toMatch(/line 13 \(entry "bad2025"\).*"june".*braces/);
+  });
+
+  it('points at the entry whose braces do not balance (an unclosed brace)', () => {
+    expect(errorOf(bad('  title = {T,\n  author = {A, B},\n  journal = {J},\n  year = {2025}')).message).toMatch(
+      /line 8 \(entry "bad2025"\).*balance/,
+    );
+  });
+
+  it('points at the entry whose braces do not balance (an extra brace)', () => {
+    expect(errorOf(bad('  title = {T}},\n  author = {A, B},\n  journal = {J},\n  year = {2025}')).message).toMatch(
+      /line 8 \(entry "bad2025"\).*balance/,
+    );
+  });
+
+  it('accepts a bare number or month macro as the last field before the closing brace', () => {
+    const pub = parse(`${good}@article{last2025,\n  title = {T},\n  author = {A, B},\n  journal = {J},\n  year = 2025,\n  month = jun\n}\n`).find(
+      (entry) => entry.id === 'last2025',
+    );
+    expect(pub?.year).toBe(2025);
+    expect(pub?.month).toBe('6');
+  });
+
+  it('keeps the message short instead of echoing the rest of the file', () => {
+    expect(errorOf(bad('  title {T},\n  year = {2025}')).message.length).toBeLessThan(200);
+  });
+});
+
 describe('parseBibTeX', () => {
   it('maps site fields', () => {
     const [pub] = parse(full);

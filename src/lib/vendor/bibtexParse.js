@@ -62,6 +62,14 @@
 
         this.currentEntry = "";
 
+        // Site change: errors carry their character offset (error.pos) and a short reason, so the
+        // site can report "line N (entry key)" instead of echoing the rest of the file.
+        this.fail = function(message, pos) {
+            var error = new Error(message);
+            error.pos = pos;
+            throw error;
+        };
+
         this.setInput = function(t) {
             this.input = t;
         };
@@ -81,8 +89,7 @@
             if (this.input.substring(this.pos, this.pos + s.length) == s) {
                 this.pos += s.length;
             } else {
-                throw "Token mismatch, expected " + s + ", found "
-                        + this.input.substring(this.pos);
+                this.fail(s == "}" ? 'expected "," or "}" (is a comma missing between fields?)' : 'expected "' + s + '"', this.pos);
             };
             this.skipWhitespace(canCommentOut);
         };
@@ -141,7 +148,7 @@
                     } else if (this.input[this.pos] == '{') {
                         bracecount++;
                     } else if (this.pos >= this.input.length - 1) {
-                        throw "Unterminated value";
+                        this.fail("a {braced} value is not closed", start - 1);
                     };
                 };
                 if (this.input[this.pos] == '\\' && escaped == false)
@@ -162,7 +169,7 @@
                 if (this.input[this.pos] == '}')
                     brcktCnt--;
                 if (this.pos >= this.input.length - 1) {
-                    throw "Unterminated value:" + this.input.substring(start);
+                    this.fail("an @comment is not closed", this.pos);
                 };
                 this.pos++;
             };
@@ -180,7 +187,7 @@
                         this.match('"', false);
                         return this.input.substring(start, end);
                     } else if (this.pos >= this.input.length - 1) {
-                        throw "Unterminated value:" + this.input.substring(start);
+                        this.fail('a "quoted" value is not closed', start - 1);
                     };
                 }
                 if (this.input[this.pos] == '\\' && escaped == false)
@@ -198,13 +205,14 @@
             } else if (this.tryMatch('"')) {
                 return this.value_quotes();
             } else {
-                var k = this.key();
+                // Site change: trim, so a bare last field ("year = 2024" or "month = jun" before "}") parses.
+                var k = this.key().trim();
                 if (k.match("^[0-9]+$"))
                     return k;
                 else if (this.months.indexOf(k.toLowerCase()) >= 0)
                     return k.toLowerCase();
                 else
-                    throw "Value expected:" + this.input.substring(start) + ' for key: ' + k;
+                    this.fail('"' + k + '" is not a value: put text in {braces} (month macros are jan to dec)', start);
 
             };
         };
@@ -223,7 +231,7 @@
             var start = this.pos;
             while (true) {
                 if (this.pos >= this.input.length) {
-                    throw "Runaway key";
+                    this.fail("a field name runs to the end of the file", start);
                 };
                                 // а-яА-Я is Cyrillic
                 //console.log(this.input[this.pos]);
@@ -248,8 +256,7 @@
                 key = key.trim()
                 return [ key, val ];
             } else {
-                throw "... = value expected, equals sign missing:"
-                        + this.input.substring(this.pos);
+                this.fail('expected "=" after the field name "' + key.trim() + '"', this.pos);
             };
         };
 

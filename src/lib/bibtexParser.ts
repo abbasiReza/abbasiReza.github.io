@@ -76,11 +76,57 @@ const monthMapping: Record<string, number> = {
   dec: 12, december: 12,
 };
 
+const ENTRY_HEAD = /@\s*\w+\s*\{\s*([^,\s{}]+)\s*,/g;
+
+/** "line 12 (entry "abbasi2025clip")" for a character offset: its line, and the entry it falls in. */
+function locate(content: string, offset: number): string {
+  const before = content.slice(0, Math.max(0, offset));
+  const line = before.split('\n').length;
+  const key = [...before.matchAll(ENTRY_HEAD)].at(-1)?.[1];
+  return key ? `line ${line} (entry "${key}")` : `line ${line}`;
+}
+
+/**
+ * Entries whose { and } do not balance, reported at the entry's first line. An unclosed brace makes
+ * the parser swallow the following entries and fail somewhere else, so this check runs first.
+ */
+function unbalancedEntries(content: string): string[] {
+  const starts = [...content.matchAll(/^[ \t]*@/gm)].map((match) => match.index ?? 0);
+  return starts.flatMap((start, i) => {
+    const chunk = content.slice(start, starts[i + 1] ?? content.length);
+    let depth = 0;
+    for (let k = 0; k < chunk.length; k += 1) {
+      if (chunk[k] === '\\') k += 1;
+      else if (chunk[k] === '{') depth += 1;
+      else if (chunk[k] === '}') depth -= 1;
+    }
+    return depth === 0 ? [] : [`${locate(content, start + chunk.indexOf(',') + 1)}: its { and } do not balance (a brace is missing or extra)`];
+  });
+}
+
+/** The vendored parser, with its syntax errors turned into one located, short message. */
+function parseEntriesOrThrow(content: string): RawEntry[] {
+  try {
+    return bibtexParse.toJSON(content) as RawEntry[];
+  } catch (error) {
+    const offset = (error as { pos?: unknown } | null)?.pos;
+    if (error instanceof Error && typeof offset === 'number') {
+      throw new BibTeXValidationError([`${locate(content, offset)}: ${error.message}`]);
+    }
+    throw error;
+  }
+}
+
 export function parseBibTeX(bibtexContent: string, locale?: string, options: ParseBibTeXOptions = {}): Publication[] {
   const highlightNames = options.highlightNames ?? getHighlightNames(locale);
   const publicDir = options.publicDir ?? path.join(process.cwd(), 'public');
 
-  const entries = (bibtexParse.toJSON(bibtexContent) as RawEntry[])
+  const unbalanced = unbalancedEntries(bibtexContent);
+  if (unbalanced.length > 0) {
+    throw new BibTeXValidationError(unbalanced);
+  }
+
+  const entries = parseEntriesOrThrow(bibtexContent)
     .filter((entry) => entry.entryTags && !NON_ENTRY_TYPES.has(entry.entryType.toLowerCase()))
     .map((entry) => ({ ...entry, entryTags: lowercaseKeys(entry.entryTags) }));
 
