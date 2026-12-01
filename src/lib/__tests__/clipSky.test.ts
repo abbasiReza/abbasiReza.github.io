@@ -1,6 +1,7 @@
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { modelLabel, validateClipSky } from '@/lib/clipSky';
+import { requireJsonContent } from '@/lib/content';
 
 const F = 'demo/clip-sky.json';
 const PUB = path.join(__dirname, 'fixtures', 'public');
@@ -85,6 +86,14 @@ describe('validateClipSky', () => {
   it('accepts a credit without a url but rejects a non-https url', () => {
     expect(validateClipSky(withPair({ credit: { author: 'Reza' } }), F, PUB).pairs[0].credit).toEqual({ author: 'Reza' });
     expect(() => validateClipSky(withPair({ credit: { author: 'A', url: 'http://example.com' } }), F, PUB)).toThrow(/credit\.url/);
+  });
+});
+
+describe('the committed sky data', () => {
+  it('passes validation, with 48 pairs from the QuickGELU model', () => {
+    const sky = validateClipSky(requireJsonContent('demo/clip-sky.json'), 'demo/clip-sky.json');
+    expect(sky.pairs).toHaveLength(48);
+    expect(sky.model).toBe('ViT-L-14-quickgelu');
   });
 });
 
