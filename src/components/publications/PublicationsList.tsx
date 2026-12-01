@@ -152,7 +152,7 @@ export default function PublicationsList({ config, publications, embedded = fals
             </h2>
             <ol className="space-y-10">
               {group.items.map((pub) => (
-                <li key={pub.id}>
+                <li key={pub.id} data-pub={pub.id}>
                   <PublicationEntry pub={pub} />
                 </li>
               ))}

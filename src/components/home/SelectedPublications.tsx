@@ -51,7 +51,7 @@ export default function SelectedPublications({ publications, title = 'Selected r
       />
       <div className="grid gap-x-10 gap-y-14 min-[720px]:grid-cols-2">
         {publications.map((pub) => (
-          <article key={pub.id} data-card="selected" className="group flex min-w-0 flex-col">
+          <article key={pub.id} data-card="selected" data-pub={pub.id} className="group flex min-w-0 flex-col">
             <Teaser pub={pub} />
             <div className="mt-5">
               <VenueBadge pub={pub} />

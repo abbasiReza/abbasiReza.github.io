@@ -12,8 +12,33 @@ import { join, relative } from 'node:path';
 import { parse } from 'smol-toml';
 
 const OUT = 'out';
+// What the content files say the site should show. Expectations come from here, never from a copy of
+// today's wording, so a routine edit on github.com still deploys, and a mismatch names the file.
+const ABOUT = parse(readFileSync('content/about.toml', 'utf8'));
+const CONFIG = parse(readFileSync('content/config.toml', 'utf8'));
+const SKY_FILE = `content/${ABOUT.hero?.sky ?? 'demo/clip-sky.json'}`;
+const SKY = JSON.parse(readFileSync(SKY_FILE, 'utf8'));
+const BIB_ENTRIES = bibEntries(readFileSync('content/publications.bib', 'utf8'));
 /** The contact address from content/config.toml: never in the pages as plain text, but in the CV PDF. */
-const CONTACT_EMAIL = parse(readFileSync('content/config.toml', 'utf8')).social?.email ?? '';
+const CONTACT_EMAIL = CONFIG.social?.email ?? '';
+
+/** Key, `selected` flag and award of each BibTeX entry (@comment, @preamble and @string skipped). */
+function bibEntries(text) {
+  const heads = [...text.matchAll(/^[ \t]*@\s*(\w+)\s*\{\s*([^,\s]+)\s*,/gm)];
+  return heads
+    .map((head, i) => ({ type: head[1].toLowerCase(), key: head[2], body: text.slice(head.index, heads[i + 1]?.index ?? text.length) }))
+    .filter(({ type }) => !['comment', 'preamble', 'string'].includes(type))
+    .map(({ key, body }) => ({
+      key,
+      selected: /\bselected\s*=\s*[{"]?\s*true\b/i.test(body),
+      award: body.match(/\baward\s*=\s*[{"]([^}"]+)[}"]/i)?.[1]?.trim(),
+    }));
+}
+
+/** Plain text of a one-line Markdown string: links keep their text, emphasis marks go. */
+function markdownText(markdown) {
+  return markdown.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+}
 
 if (!existsSync(OUT)) {
   console.error('check-site: out/ does not exist; run `npm run build` first.');
@@ -79,7 +104,7 @@ function containsHashedPhrase(text, { words, sha256 }) {
 }
 
 // --- Privacy: no plain-text email addresses anywhere (HTML or RSC payloads) ---
-for (const needle of ['reza.abbasi@epfl.ch', 'reza.abbasi.uni@gmail.com']) {
+for (const needle of [CONTACT_EMAIL, 'reza.abbasi.uni@gmail.com'].filter(Boolean)) {
   const hits = filesContaining(needle);
   check(hits.length === 0, `"${needle}" appears in: ${hits.join(', ')}`);
 }
@@ -90,12 +115,13 @@ for (const needle of ['reza.abbasi@epfl.ch', 'reza.abbasi.uni@gmail.com']) {
   check(hits.length === 0, `"jialeliu.com" appears in: ${hits.join(', ')}`);
 }
 
-// --- Homepage identity ---
+// --- Homepage identity: the role line and tagline from content/about.toml ---
 {
   const home = pageText('index.html');
-  for (const needle of ['I work on vision–language models', 'PhD student at EPFL, advised by']) {
-    check(home.includes(needle), `out/index.html: visible text is missing "${needle}"`);
-  }
+  const role = markdownText(ABOUT.hero?.role ?? '');
+  const tagline = markdownText(ABOUT.hero?.tagline ?? '');
+  check(Boolean(role) && home.includes(role), `content/about.toml: hero.role ("${role}") is not on the homepage`);
+  check(Boolean(tagline) && home.includes(tagline), `content/about.toml: hero.tagline ("${tagline}") is not on the homepage`);
 }
 
 // --- Hero band: the CLIP sky, honest and self-contained ---
@@ -103,10 +129,12 @@ for (const needle of ['reza.abbasi@epfl.ch', 'reza.abbasi.uni@gmail.com']) {
   const html = raw.get('index.html') ?? '';
   check(html.includes('data-clip-sky'), 'out/index.html: the CLIP sky band is missing');
   // count markup only: the inline RSC payload repeats attribute names as JSON
-  check((html.match(/<circle[^>]*data-star/g)?.length ?? 0) === 96, 'out/index.html: the still globe should draw 96 stars');
+  const stars = (SKY.pairs?.length ?? 0) * 2;
+  check((html.match(/<circle[^>]*data-star/g)?.length ?? 0) === stars, `out/index.html: the still globe should draw ${stars} stars (2 × the pairs in ${SKY_FILE})`);
   check(pageText('index.html').includes('CLIP ViT-L/14'), 'out/index.html: the sky does not name the model');
   check(pageText('index.html').includes('Unsplash'), 'out/index.html: photo credits are missing');
-  check(html.includes('/avatar2.webp'), 'out/index.html: the About block portrait is missing');
+  const avatar = CONFIG.author?.avatar ?? '';
+  check(Boolean(avatar) && html.includes(avatar), `content/config.toml: author.avatar ("${avatar}") is not on the homepage`);
   check(!/picsum\.photos|images\.unsplash\.com|<img[^>]+src="https?:/.test(html), 'out/index.html loads images from another site');
 }
 
@@ -119,27 +147,16 @@ for (const needle of ['reza.abbasi@epfl.ch', 'reza.abbasi.uni@gmail.com']) {
   check(me > -1 && sky > me && research > sky, 'out/index.html: the order should be the hero (me), then the CLIP sky, then Selected research');
 }
 
-// --- Reza's content (spec: plan/2026-12-01-site-redesign.md, publication table) ---
-const PUBLICATION_TITLES = [
-  'CLIP Under the Microscope: A Fine-Grained Analysis of Multi-Object Representation',
-  'Deciphering the Role of Representation Disentanglement: Investigating Compositional Generalization in CLIP Models',
-  'GABInsight: Exploring Gender-Activity Binding Bias in Vision-Language Models',
-  'Attention Overlap Is Responsible for The Entity Missing Problem in Text-to-image Diffusion Models!',
-  'Artificial intelligence for detection of external cervical resorption using label-efficient self-supervised learning method',
-  'A hierarchical deep learning approach for diagnosing impacted canine-induced root resorption via cone-beam computed tomography',
-  'Deep learning for dentomaxillofacial cone-beam computed tomography image quality enhancement: A pilot study',
-  "Analyzing CLIP's Performance Limitations in Multi-Object Scenarios: A Controlled High-Resolution Study",
-  'Language Plays a Pivotal Role in the Object-Attribute Compositional Generalization of CLIP',
-  'Spuriosity Rankings for Free: A Simple Framework for Last Layer Retraining Based on Object Detection',
-];
-
+// --- Every entry in content/publications.bib is on /publications/, with its award ---
 {
-  const publications = pageText('publications/index.html');
-  for (const title of PUBLICATION_TITLES) {
-    check(publications.includes(title), `out/publications/index.html is missing the paper "${title}"`);
-  }
-  for (const needle of ['ICCV 2023', 'Oral', '* Equal contribution']) {
-    check(publications.includes(needle), `out/publications/index.html: visible text is missing "${needle}"`);
+  const html = raw.get('publications/index.html') ?? '';
+  const text = pageText('publications/index.html');
+  check(BIB_ENTRIES.length > 0, 'content/publications.bib: no entries found');
+  for (const { key, award } of BIB_ENTRIES) {
+    check(html.includes(`data-pub="${key}"`), `content/publications.bib: entry "${key}" is not shown on /publications/`);
+    if (award) {
+      check(text.includes(award), `content/publications.bib: entry "${key}": its award "${award}" is not shown on /publications/`);
+    }
   }
 }
 
@@ -162,10 +179,21 @@ for (const needle of ['Jiale Liu', 'University of Example']) {
   check(hits.length === 0, `"${needle}" appears in: ${hits.join(', ')}`);
 }
 
-// --- Homepage shows exactly the four selected papers ---
+// --- The homepage features the selected papers, up to the section's limit in content/about.toml ---
 {
-  const cards = (raw.get('index.html') ?? '').match(/data-card="selected"/g)?.length ?? 0;
-  check(cards === 4, `out/index.html has ${cards} selected-research cards, expected 4`);
+  const html = raw.get('index.html') ?? '';
+  const section = (ABOUT.sections ?? []).find((s) => s.type === 'publications' && s.filter === 'selected');
+  const limit = section?.limit ?? 5;
+  const selected = BIB_ENTRIES.filter((entry) => entry.selected).map((entry) => entry.key);
+  const expected = section ? Math.min(selected.length, limit) : 0;
+  const cards = [...html.matchAll(/data-card="selected"[^>]*?data-pub="([^"]+)"/g)].map((match) => match[1]);
+  check(
+    cards.length === expected,
+    `out/index.html features ${cards.length} papers; content/publications.bib selects ${selected.length} (limit ${limit} in content/about.toml)`,
+  );
+  for (const key of cards) {
+    check(selected.includes(key), `out/index.html features "${key}", which content/publications.bib does not select`);
+  }
 }
 
 // --- No interactive demos left from earlier designs ---
