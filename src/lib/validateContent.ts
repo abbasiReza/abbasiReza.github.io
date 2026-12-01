@@ -14,10 +14,13 @@ export interface TimelineItem {
 }
 
 export interface HeroConfig {
-  headline: string;
+  /** One line under the name in the hero band. */
+  tagline: string;
   role: string;
-  /** Markdown file under content/ holding the bio. */
+  /** Markdown file under content/ holding the bio (shown in the About block). */
   bio: string;
+  /** JSON file under content/ with the CLIP sky data (scripts/clip-sky/make_sky.py). */
+  sky: string;
 }
 
 export type Table = Record<string, unknown>;
@@ -128,8 +131,9 @@ export function validateHero(data: unknown, file: string): HeroConfig {
   const root = asTable(data, file, '(file)');
   const hero = asTable(root.hero, file, 'hero');
   return {
-    headline: requiredText(hero, 'headline', file, 'hero'),
+    tagline: requiredText(hero, 'tagline', file, 'hero'),
     role: requiredText(hero, 'role', file, 'hero'),
     bio: requiredText(hero, 'bio', file, 'hero'),
+    sky: requiredText(hero, 'sky', file, 'hero'),
   };
 }

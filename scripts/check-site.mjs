@@ -75,9 +75,21 @@ for (const needle of ['reza.abbasi@epfl.ch', 'reza.abbasi.uni@gmail.com']) {
 // --- Homepage identity ---
 {
   const home = pageText('index.html');
-  for (const needle of ['Multimodal representation learning at EPFL.', 'PhD student at EPFL, advised by']) {
+  for (const needle of ['I work on vision–language models', 'PhD student at EPFL, advised by']) {
     check(home.includes(needle), `out/index.html: visible text is missing "${needle}"`);
   }
+}
+
+// --- Hero band: the CLIP sky, honest and self-contained ---
+{
+  const html = raw.get('index.html') ?? '';
+  check(html.includes('data-clip-sky'), 'out/index.html: the CLIP sky band is missing');
+  // count markup only: the inline RSC payload repeats attribute names as JSON
+  check((html.match(/<circle[^>]*data-star/g)?.length ?? 0) === 96, 'out/index.html: the still globe should draw 96 stars');
+  check(pageText('index.html').includes('CLIP ViT-L/14'), 'out/index.html: the sky does not name the model');
+  check(pageText('index.html').includes('Unsplash'), 'out/index.html: photo credits are missing');
+  check(html.includes('/avatar2.webp'), 'out/index.html: the About block portrait is missing');
+  check(!/picsum\.photos|images\.unsplash\.com|<img[^>]+src="https?:/.test(html), 'out/index.html loads images from another site');
 }
 
 // --- Reza's content (spec: plan/2026-12-01-site-redesign.md, publication table) ---

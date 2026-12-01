@@ -1,11 +1,14 @@
 type = "about"
 title = "About"
 
-# The top of the homepage. `bio` names a Markdown file in content/.
+# The top of the homepage: a dark band with your name, `role`, `tagline` and the CLIP sky.
+# `bio` names a Markdown file in content/ (shown in the About block below the band);
+# `sky` names the data written by scripts/clip-sky/make_sky.py.
 [hero]
-headline = "Multimodal representation learning at EPFL."
+tagline = "I work on vision–language models: how CLIP-style models tie images and words into one shared space, and where that space breaks."
 role = "PhD student at EPFL, advised by [Amir Zamir](https://vilab.epfl.ch/zamir/) ([VILAB](https://vilab.epfl.ch/))"
 bio = "bio.md"
+sky = "demo/clip-sky.json"
 
 # Homepage sections, shown in this order below the hero.
 [[sections]]

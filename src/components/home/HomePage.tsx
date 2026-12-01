@@ -1,4 +1,5 @@
 import Hero, { type HeroContent } from '@/components/home/Hero';
+import Intro from '@/components/home/Intro';
 import About from '@/components/home/About';
 import SelectedPublications from '@/components/home/SelectedPublications';
 import News, { type NewsItem } from '@/components/home/News';
@@ -54,24 +55,25 @@ function renderSection(section: SectionConfig) {
   }
 }
 
-/** The homepage, rendered on the server; only the email link and BibTeX buttons hydrate. */
+/** The homepage, rendered on the server: the full-width sky band, then the About block and the sections. */
 export default function HomePage({ data }: { data: HomePageLocaleData }) {
-
   return (
-    <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
+    <>
       <Hero
         name={data.author.name}
-        avatar={data.author.avatar}
         hero={data.hero}
         social={data.social}
         emailToken={data.emailToken}
         emailFallback={data.emailFallback}
       />
-      {data.pagesToShow.map((page) => (
-        <div key={page.id} className="space-y-16 py-14 md:space-y-20 md:py-20">
-          {page.sections.map(renderSection)}
-        </div>
-      ))}
-    </div>
+      <div className="mx-auto max-w-[1040px] px-4 sm:px-6">
+        {data.pagesToShow.map((page) => (
+          <div key={page.id} className="space-y-16 py-14 md:space-y-20 md:py-20">
+            <Intro name={data.author.name} avatar={data.author.avatar} bioMarkdown={data.hero.bioMarkdown} />
+            {page.sections.map(renderSection)}
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

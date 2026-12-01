@@ -1,5 +1,6 @@
 import { getConfig } from '@/lib/config';
-import { ContentError, getBibtexContent, getMarkdownContent, requireTomlContent } from '@/lib/content';
+import { ContentError, getBibtexContent, getMarkdownContent, requireJsonContent, requireTomlContent } from '@/lib/content';
+import { validateClipSky } from '@/lib/clipSky';
 import { validateHero, validateNews, validateTimeline } from '@/lib/validateContent';
 import { sortNewestFirst } from '@/lib/format';
 import { parseBibTeX } from '@/lib/bibtexParser';
@@ -61,7 +62,12 @@ function loadPageDataForLocale(locale: string | undefined): HomePageLocaleData {
     social,
     emailToken: email ? obfuscateEmail(email) : undefined,
     emailFallback: email ? email.replace('@', ' [at] ').replaceAll('.', ' [dot] ') : undefined,
-    hero: { headline: hero.headline, roleMarkdown: hero.role, bioMarkdown },
+    hero: {
+      tagline: hero.tagline,
+      roleMarkdown: hero.role,
+      bioMarkdown,
+      sky: validateClipSky(requireJsonContent(hero.sky, locale), hero.sky),
+    },
     pagesToShow: [{
       type: 'about',
       id: 'about',

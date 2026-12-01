@@ -1,19 +1,20 @@
-import type { CSSProperties } from 'react';
-import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import EmailLink from '@/components/ui/EmailLink';
-import MarkdownLink from '@/components/ui/MarkdownLink';
+import NightLink from '@/components/home/sky/NightLink';
+import StillGlobe from '@/components/home/sky/StillGlobe';
+import SkyNote from '@/components/home/SkyNote';
 import type { SiteConfig } from '@/lib/config';
+import type { ClipSkyData } from '@/lib/skyTypes';
 
 export interface HeroContent {
-  headline: string;
+  tagline: string;
   roleMarkdown: string;
   bioMarkdown: string;
+  sky: ClipSkyData;
 }
 
 interface HeroProps {
   name: string;
-  avatar: string;
   hero: HeroContent;
   social: Omit<SiteConfig['social'], 'email'>;
   emailToken?: string;
@@ -21,89 +22,73 @@ interface HeroProps {
 }
 
 const linkClass =
-  'underline decoration-1 underline-offset-[5px] decoration-neutral-300 transition-colors hover:text-accent hover:decoration-accent';
-
-// Staggered reveal for everything below the headline (disabled under prefers-reduced-motion).
-const reveal = (step: number): CSSProperties => ({ '--i': step } as CSSProperties);
+  'underline decoration-1 underline-offset-[5px] decoration-night-ink/35 transition-colors hover:text-night-coral hover:decoration-night-coral';
 
 function asUrl(value: string | string[] | undefined): string | undefined {
   return typeof value === 'string' && value.trim() ? value : undefined;
 }
 
-export default function Hero({ name, avatar, hero, social, emailToken, emailFallback }: HeroProps) {
-  const endsWithStop = hero.headline.endsWith('.');
-  const headlineBody = endsWithStop ? hero.headline.slice(0, -1) : hero.headline;
-
+/** The homepage's dark hero band: who Reza is on the left, the CLIP sky on the right. */
+export default function Hero({ name, hero, social, emailToken, emailFallback }: HeroProps) {
   const links: Array<{ label: string; href: string }> = [
     { label: 'CV', href: '/cv/' },
     { label: 'Scholar', href: asUrl(social.google_scholar) ?? '' },
     { label: 'GitHub', href: asUrl(social.github) ?? '' },
     { label: 'LinkedIn', href: asUrl(social.linkedin) ?? '' },
   ].filter((link) => link.href);
+  const stars = hero.sky.pairs.length * 2;
+  const label = `A globe of ${stars} stars: ${hero.sky.pairs.length} photos and their captions, placed on a sphere by CLIP ViT-L/14.`;
 
   return (
-    <section
-      aria-labelledby="hero-name"
-      className="grid items-start gap-10 border-b border-rule pb-14 pt-10 md:grid-cols-[minmax(0,1fr)_260px] md:gap-14 md:pb-20 md:pt-20 lg:grid-cols-[minmax(0,1fr)_300px]"
-    >
-      <div className="min-w-0">
-        <h1
-          id="hero-name"
-          className="reveal font-mono text-[0.8125rem] font-medium uppercase tracking-[0.2em] text-muted"
-          style={reveal(0)}
-        >
-          {name}
-        </h1>
-
-        <p className="mt-5 font-serif text-[clamp(2.25rem,5.4vw,3.5rem)] font-semibold leading-[1.04] tracking-[-0.022em] text-foreground text-balance">
-          {headlineBody}
-          {endsWithStop && <span className="text-rouge">.</span>}
-        </p>
-
-        <div className="reveal mt-6 text-lg leading-snug text-foreground md:text-xl" style={reveal(1)}>
-          <ReactMarkdown components={{ p: ({ children }) => <p>{children}</p>, a: MarkdownLink }}>
-            {hero.roleMarkdown}
-          </ReactMarkdown>
+    <section aria-labelledby="hero-name" data-clip-sky className="night-band">
+      <div className="mx-auto grid max-w-[1040px] items-center gap-2 px-4 pb-8 pt-4 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] md:gap-10 md:pb-10 md:pt-8">
+        <div className="order-2 min-w-0 md:order-1">
+          <div className="font-mono text-[0.8125rem] uppercase tracking-[0.14em] text-night-muted">
+            <ReactMarkdown components={{ p: ({ children }) => <p>{children}</p>, a: NightLink }}>
+              {hero.roleMarkdown}
+            </ReactMarkdown>
+          </div>
+          <h1
+            id="hero-name"
+            className="mt-4 font-serif text-[clamp(2.6rem,6vw,4.25rem)] font-semibold leading-[1.02] tracking-[-0.02em] text-night-ink"
+          >
+            {name}
+          </h1>
+          <p className="mt-5 max-w-[40ch] text-lg leading-relaxed text-night-soft text-pretty md:text-xl">{hero.tagline}</p>
+          <ul
+            className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 font-mono text-[0.8125rem] uppercase tracking-[0.12em] text-night-ink"
+            aria-label="Contact and profiles"
+          >
+            {emailToken && emailFallback && (
+              <li>
+                <EmailLink token={emailToken} fallbackText={emailFallback} className={linkClass} />
+              </li>
+            )}
+            {links.map((link) => (
+              <li key={link.label}>
+                <a
+                  href={link.href}
+                  className={linkClass}
+                  {...(link.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="reveal mt-5 max-w-[62ch] space-y-4 text-neutral-700 text-pretty" style={reveal(2)}>
-          <ReactMarkdown components={{ a: MarkdownLink }}>{hero.bioMarkdown}</ReactMarkdown>
-        </div>
-
-        <ul
-          className="reveal mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 font-mono text-[0.8125rem] uppercase tracking-[0.12em]"
-          style={reveal(3)}
-          aria-label="Contact and profiles"
-        >
-          {emailToken && emailFallback && (
-            <li>
-              <EmailLink token={emailToken} fallbackText={emailFallback} className={linkClass} />
-            </li>
-          )}
-          {links.map((link) => (
-            <li key={link.label}>
-              <a
-                href={link.href}
-                className={linkClass}
-                {...(link.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <figure className="order-1 mx-auto w-full max-w-[460px] md:order-2">
+          <div className="relative aspect-square w-full">
+            <StillGlobe data={hero.sky} label={label} />
+          </div>
+          <figcaption className="mt-1 text-center font-mono text-[0.6875rem] tracking-[0.06em] text-night-muted">
+            <span className="text-night-star">●</span> photo <span className="text-night-coral">●</span> caption · placed
+            on a sphere by CLIP ViT-L/14
+          </figcaption>
+        </figure>
       </div>
-
-      <figure className="reveal order-first md:order-none" style={reveal(1)}>
-        <Image
-          src={avatar}
-          alt={name}
-          width={320}
-          height={400}
-          priority
-          className="h-auto w-32 rounded-[3px] border border-rule bg-card object-cover shadow-[6px_6px_0_0_var(--rule)] sm:w-40 md:w-full"
-        />
-      </figure>
+      <SkyNote data={hero.sky} />
     </section>
   );
 }

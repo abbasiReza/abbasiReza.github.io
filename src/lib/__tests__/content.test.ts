@@ -67,13 +67,19 @@ describe('validateTimeline', () => {
 });
 
 describe('validateHero', () => {
+  const hero = { tagline: 'T', role: 'R', bio: 'bio.md', sky: 'demo/clip-sky.json' };
+
   it('requires the bio file', () => {
-    expect(() => validateHero({ hero: { headline: 'H', role: 'R' } }, 'about.toml')).toThrow(/hero\.bio/);
+    expect(() => validateHero({ hero: { ...hero, bio: undefined } }, 'about.toml')).toThrow(/hero\.bio/);
   });
 
-  it('returns headline, role and bio', () => {
-    expect(validateHero({ hero: { headline: 'H', role: 'R', bio: 'bio.md' } }, 'about.toml'))
-      .toEqual({ headline: 'H', role: 'R', bio: 'bio.md' });
+  it('requires the tagline and the sky data file', () => {
+    expect(() => validateHero({ hero: { ...hero, tagline: undefined } }, 'about.toml')).toThrow(/hero\.tagline/);
+    expect(() => validateHero({ hero: { ...hero, sky: undefined } }, 'about.toml')).toThrow(/hero\.sky/);
+  });
+
+  it('returns tagline, role, bio and sky', () => {
+    expect(validateHero({ hero }, 'about.toml')).toEqual(hero);
   });
 });
 
