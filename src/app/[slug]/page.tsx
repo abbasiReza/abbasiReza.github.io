@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getPageConfig, getMarkdownContent, getBibtexContent } from '@/lib/content';
+import { getPageConfig, requirePublicFile, requireReferencedFile } from '@/lib/content';
 import { validateCardPage } from '@/lib/validateContent';
 import { getConfig } from '@/lib/config';
 import { parseBibTeX } from '@/lib/bibtexParser';
@@ -19,9 +19,10 @@ function loadDynamicPageData(slug: string, locale?: string): DynamicPageLocaleDa
     return null;
   }
 
+  // A mistyped `source` or `pdf` fails the build, naming the page's file, instead of deploying a blank page.
   if (pageConfig.type === 'publication') {
     const pubConfig = pageConfig as PublicationPageConfig;
-    const bibtex = getBibtexContent(pubConfig.source, locale);
+    const bibtex = requireReferencedFile(pubConfig.source, `${slug}.toml`, 'source', locale);
     return {
       type: 'publication',
       config: pubConfig,
@@ -31,7 +32,10 @@ function loadDynamicPageData(slug: string, locale?: string): DynamicPageLocaleDa
 
   if (pageConfig.type === 'text') {
     const textConfig = pageConfig as TextPageConfig;
-    const content = getMarkdownContent(textConfig.source, locale);
+    const content = requireReferencedFile(textConfig.source, `${slug}.toml`, 'source', locale);
+    if (textConfig.pdf) {
+      requirePublicFile(textConfig.pdf, `${slug}.toml`, 'pdf');
+    }
     return {
       type: 'text',
       config: textConfig,

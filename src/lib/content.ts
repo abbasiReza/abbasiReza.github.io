@@ -59,6 +59,28 @@ export function getBibtexContent(filename: string, locale?: string): string {
   return readFirstAvailableFile(filename, locale);
 }
 
+/** A content file another content file points at (e.g. cv.toml's `source`); missing or empty fails the build. */
+export function requireReferencedFile(filename: string, from: string, field: string, locale?: string): string {
+  const text = readFirstAvailableFile(filename, locale);
+  if (!text.trim()) {
+    throw new ContentError(`content/${from}: ${field}: "${filename}" is missing or empty`);
+  }
+  return text;
+}
+
+/** A file under public/ that a content file links to (e.g. cv.toml's `pdf`); a missing one fails the build. */
+export function requirePublicFile(
+  publicPath: string,
+  from: string,
+  field: string,
+  publicDir: string = path.join(process.cwd(), 'public'),
+): string {
+  if (!fs.existsSync(path.join(publicDir, publicPath))) {
+    throw new ContentError(`content/${from}: ${field}: "${publicPath}" not found in public/`);
+  }
+  return publicPath;
+}
+
 /**
  * Parse a TOML file's text, turning syntax errors into a ContentError that names
  * the file, line and column (shown in the GitHub Actions log when a web edit breaks a file).

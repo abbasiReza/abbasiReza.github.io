@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
+import { ContentError, parseTomlOrThrow } from './content';
 import { parseToml } from './toml';
+import { asArray, asTable, fail, requiredText } from './validateContent';
 import type { I18nConfig } from '@/types/i18n';
 
 export interface SiteConfig {
@@ -56,16 +58,44 @@ function normalizeLocale(locale: string): string {
   return locale.trim().replace('_', '-').toLowerCase();
 }
 
-function readConfigFromPath(configPath: string): Partial<SiteConfig> | null {
+const NAVIGATION_TYPES = new Set(['section', 'page', 'link']);
+
+/**
+ * Parses and checks content/config.toml. A syntax error names the file, line and column; a missing
+ * site title, author name or navigation field names the field, so a web edit can be traced.
+ */
+export function parseConfig(text: string, file: string): SiteConfig {
+  const root = asTable(parseTomlOrThrow<unknown>(text, file), file, '(file)');
+  requiredText(asTable(root.site, file, 'site'), 'title', file, 'site');
+  requiredText(asTable(root.author, file, 'author'), 'name', file, 'author');
+  asArray(root.navigation, file, 'navigation').forEach((raw, index) => {
+    const at = `navigation[${index}]`;
+    const item = asTable(raw, file, at);
+    requiredText(item, 'title', file, at);
+    const type = requiredText(item, 'type', file, at);
+    if (!NAVIGATION_TYPES.has(type)) {
+      fail(file, `${at}.type`, `must be section, page or link, got "${type}"`);
+    }
+    requiredText(item, 'target', file, at);
+    requiredText(item, 'href', file, at);
+  });
+  return root as unknown as SiteConfig;
+}
+
+function readConfigText(configPath: string): string | null {
   try {
-    const fileContent = fs.readFileSync(configPath, 'utf-8');
-    return parseToml<Partial<SiteConfig>>(fileContent);
+    return fs.readFileSync(configPath, 'utf-8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
       return null;
     }
     throw error;
   }
+}
+
+function readConfigFromPath(configPath: string): Partial<SiteConfig> | null {
+  const text = readConfigText(configPath);
+  return text === null ? null : parseToml<Partial<SiteConfig>>(text);
 }
 
 function mergeConfig(base: SiteConfig, localized?: Partial<SiteConfig> | null): SiteConfig {
@@ -94,14 +124,11 @@ function mergeConfig(base: SiteConfig, localized?: Partial<SiteConfig> | null): 
 }
 
 function getDefaultConfig(): SiteConfig {
-  const defaultPath = path.join(process.cwd(), DEFAULT_CONTENT_DIR, 'config.toml');
-  const parsed = readConfigFromPath(defaultPath);
-
-  if (!parsed) {
-    throw new Error('Failed to load content/config.toml');
+  const text = readConfigText(path.join(process.cwd(), DEFAULT_CONTENT_DIR, 'config.toml'));
+  if (text === null) {
+    throw new ContentError('content/config.toml is missing');
   }
-
-  return parsed as SiteConfig;
+  return parseConfig(text, 'config.toml');
 }
 
 export function getConfig(locale?: string): SiteConfig {
@@ -118,6 +145,8 @@ export function getConfig(locale?: string): SiteConfig {
 
     return mergeConfig(baseConfig, localizedConfig);
   } catch (error) {
+    // Content mistakes already name the file and the field: let them through unchanged.
+    if (error instanceof ContentError) throw error;
     console.error('Error loading config:', error);
     throw new Error('Failed to load configuration');
   }
