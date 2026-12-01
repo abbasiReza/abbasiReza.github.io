@@ -4,15 +4,16 @@
 # ///
 """Build the data for the homepage "CLIP sky".
 
-Reads scripts/clip-sky/photos.toml (48 photos with hand-written captions), downloads each photo
-from Lorem Picsum, and embeds photos and captions with OpenAI CLIP ViT-L/14. It loads open_clip's
+Reads scripts/clip-sky/photos.toml (48 photos with hand-written captions; each either a Lorem
+Picsum id, downloaded once, or a local `file`), and embeds photos and captions with OpenAI CLIP
+ViT-L/14. It loads open_clip's
 "ViT-L-14-quickgelu" config: plain "ViT-L-14" with the OpenAI weights would silently run GELU
 instead of the QuickGELU the model was trained with. Each modality's mean is removed (closing
 CLIP's "modality gap"), both are projected onto their joint top three principal directions, and
 every point is normalised onto the unit sphere.
 
 Writes content/demo/clip-sky.json and 160x160 WebP thumbnails in public/sky/. The JSON's `note`
-is left empty on purpose: write it by hand (the site build fails until you do).
+starts empty: write it by hand (the site build fails until you do); later runs keep it.
 
 Usage (from the repository root):
     uv run scripts/clip-sky/make_sky.py
@@ -24,6 +25,7 @@ import argparse
 import json
 import logging
 import platform
+import re
 import tempfile
 import tomllib
 import urllib.request
@@ -48,33 +50,54 @@ METHOD = "each modality centred; joint PCA to 3-D; normalised onto the unit sphe
 
 @dataclass(frozen=True)
 class PhotoSpec:
-    """One photo and its hand-written caption."""
+    """One photo and its hand-written caption: a Lorem Picsum id, or a local file (your own photo)."""
 
-    picsum: int
+    key: str
     author: str
-    unsplash: str
     caption: str
+    picsum: int | None = None
+    file: Path | None = None
+    #: The photo's page, linked from the credits (required for Picsum photos).
+    url: str | None = None
+
+    @property
+    def thumbnail(self) -> str:
+        return f"{self.picsum}.webp" if self.picsum is not None else f"{self.key}.webp"
 
 
 def load_photos(path: Path) -> list[PhotoSpec]:
     """Read and check the photo list."""
-    entries = tomllib.loads(path.read_text())["photos"]
-    photos = [PhotoSpec(int(e["picsum"]), e["author"], e["unsplash"], e["caption"]) for e in entries]
-    ids = [photo.picsum for photo in photos]
+    photos: list[PhotoSpec] = []
+    for entry in tomllib.loads(path.read_text())["photos"]:
+        if ("picsum" in entry) == ("file" in entry):
+            raise ValueError(f"{path}: each photo needs exactly one of `picsum` or `file`: {entry}")
+        url = entry.get("unsplash") or entry.get("url")
+        if "picsum" in entry:
+            picsum = int(entry["picsum"])
+            if not (url or "").startswith("https://unsplash.com/"):
+                raise ValueError(f"{path}: Picsum photo {picsum} needs its Unsplash page URL")
+            photos.append(PhotoSpec(f"p{picsum}", entry["author"], entry["caption"], picsum=picsum, url=url))
+        else:
+            file = Path(entry["file"])
+            if not file.exists():
+                raise ValueError(f"{path}: photo file {file} not found")
+            key = "f-" + re.sub(r"[^a-z0-9]+", "-", file.stem.lower()).strip("-")
+            photos.append(PhotoSpec(key, entry["author"], entry["caption"], file=file, url=url))
+    keys = [photo.key for photo in photos]
     if len(photos) != EXPECTED_PHOTOS:
         raise ValueError(f"{path}: expected {EXPECTED_PHOTOS} photos, found {len(photos)}")
-    if len(set(ids)) != len(ids):
-        raise ValueError(f"{path}: duplicate picsum ids")
+    if len(set(keys)) != len(keys):
+        raise ValueError(f"{path}: two photos share an id or a file name")
     for photo in photos:
         if not (photo.author.strip() and photo.caption.strip()):
-            raise ValueError(f"{path}: photo {photo.picsum} needs an author and a caption")
-        if not photo.unsplash.startswith("https://unsplash.com/"):
-            raise ValueError(f"{path}: photo {photo.picsum} needs its Unsplash page URL")
+            raise ValueError(f"{path}: photo {photo.key} needs an author and a caption")
     return photos
 
 
 def fetch(photo: PhotoSpec, cache: Path) -> Image.Image:
-    """Download a photo once (cached), as RGB."""
+    """A local file as-is, or a Picsum photo downloaded once (cached); as RGB."""
+    if photo.file is not None:
+        return ImageOps.exif_transpose(Image.open(photo.file)).convert("RGB")
     target = cache / f"{photo.picsum}.jpg"
     if not target.exists():
         url = f"https://picsum.photos/id/{photo.picsum}/{SOURCE_SIZE}/{SOURCE_SIZE}.jpg"
@@ -147,8 +170,15 @@ def main() -> None:
     args.images.mkdir(parents=True, exist_ok=True)
     for photo, im in zip(photos, images):
         ImageOps.fit(im, (THUMBNAIL, THUMBNAIL), method=Image.Resampling.LANCZOS).save(
-            args.images / f"{photo.picsum}.webp", "WEBP", quality=80, method=6
+            args.images / photo.thumbnail, "WEBP", quality=80, method=6
         )
+
+    # Keep a note written earlier; it only needs rewriting if the photos changed a lot.
+    note = json.loads(args.out.read_text()).get("note", "") if args.out.exists() else ""
+    if note:
+        logger.info("kept the existing note in %s; edit it if it no longer fits", args.out)
+    sources = ["Lorem Picsum (Unsplash License)"] if any(p.picsum is not None for p in photos) else []
+    sources += ["own photos"] if any(p.file is not None for p in photos) else []
 
     public_root = args.images.parent
     output = {
@@ -161,22 +191,22 @@ def main() -> None:
             "open_clip": open_clip.__version__,
             "numpy": np.__version__,
             "device": "cpu",
-            "source": "Lorem Picsum (Unsplash License)",
+            "source": " and ".join(sources),
         },
         "method": METHOD,
         "stats": summary,
         "pairs": [
             {
-                "id": f"p{photo.picsum}",
+                "id": photo.key,
                 "caption": photo.caption,
-                "photo": "/" + (args.images / f"{photo.picsum}.webp").relative_to(public_root).as_posix(),
-                "credit": {"author": photo.author, "url": photo.unsplash},
+                "photo": "/" + (args.images / photo.thumbnail).relative_to(public_root).as_posix(),
+                "credit": {"author": photo.author, **({"url": photo.url} if photo.url else {})},
                 "image": [round(float(v), 5) for v in image3[k]],
                 "text": [round(float(v), 5) for v in text3[k]],
             }
             for k, photo in enumerate(photos)
         ],
-        "note": "",
+        "note": note,
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\n")

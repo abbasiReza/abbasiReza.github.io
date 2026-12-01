@@ -12,7 +12,8 @@ to `main`, and the site rebuilds in about two minutes.
 |---|---|
 | Add a paper | [`content/publications.bib`](content/publications.bib): paste the BibTeX entry. Optionally add `abbr = {CVPR}`, `selected = {true}` (homepage), `description = {one-sentence takeaway}`, `arxiv`, `code`, `html` (project page), `award = {Oral}`, and `preview = {key.webp}` after uploading a 16:10 image to [`public/papers/`](public/papers/). Workshop papers: `@inproceedings` with `keywords = {workshop}`. A `*` after a surname marks equal contribution. |
 | Add news | [`content/news.toml`](content/news.toml): add a `[[news]]` block with `date = "YYYY-MM"` and `content = "…"` (Markdown). Order in the file does not matter; the site shows newest first. |
-| Change the bio | [`content/bio.md`](content/bio.md); headline and role line in [`content/about.toml`](content/about.toml) (`[hero]`). |
+| Change the bio | [`content/bio.md`](content/bio.md) (the About block); tagline and role line in [`content/about.toml`](content/about.toml) (`[hero]`). |
+| The CLIP sky's note | `note` in [`content/demo/clip-sky.json`](content/demo/clip-sky.json) (Markdown). Changing its photos or captions needs a local run (below). |
 | Update the CV | [`content/cv.md`](content/cv.md) for the web page. To replace the PDF, upload your own file to [`public/assets/pdf/`](public/assets/pdf/) as `Reza_Abbasi_CV.pdf`, or regenerate it from the web CV (below). |
 | Projects | [`content/projects.toml`](content/projects.toml): one `[[items]]` block per project (`title`, `subtitle`, `content`, `link`, `tags`). |
 | Education strip | [`content/timeline.toml`](content/timeline.toml). |
@@ -38,7 +39,24 @@ Generated assets (serve the build first with `npx serve out -l 4173`, then rebui
 npm run cv:pdf       # public/assets/pdf/Reza_Abbasi_CV.pdf from the /cv/ page
 npm run og           # public/og.jpg, the link-preview image
 npm run shots        # screenshots/ of every page at 390/768/1280 px, light and dark
+npm run check:sky    # browser check of the homepage CLIP sky (turning, reveals, pause, no-JS)
 ```
+
+### The CLIP sky
+
+The globe at the top of the homepage shows 48 photos and their captions as stars on a sphere,
+placed by OpenAI CLIP ViT-L/14. The browser only draws it; the positions are computed offline
+with Python via [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv run scripts/clip-sky/make_sky.py   # content/demo/clip-sky.json and public/sky/*.webp
+```
+
+To change the sky, edit [`scripts/clip-sky/photos.toml`](scripts/clip-sky/photos.toml) (keep 48
+entries) and re-run the script. Each entry is a Lorem Picsum photo (`picsum`, `author`,
+`unsplash`) or one of your own (`file = "path/to/photo.jpg"` and `author`), with a hand-written
+`caption`. The script keeps the existing `note`, so reread it if the photos change a lot. The
+sphere math is unit-tested in `src/lib/sky.ts`.
 
 ## Deployment and rollback
 

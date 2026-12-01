@@ -55,7 +55,10 @@ export default function Hero({ name, hero, social, emailToken, emailFallback }: 
           >
             {name}
           </h1>
-          <p className="mt-5 max-w-[40ch] text-lg leading-relaxed text-night-soft text-pretty md:text-xl">{hero.tagline}</p>
+          {/* Serif on purpose: the tagline is the page's largest text (its LCP element), and the serif face is the preloaded one. */}
+          <p className="mt-5 max-w-[38ch] font-serif text-[1.25rem] leading-snug text-night-soft text-pretty md:text-[1.4rem]">
+            {hero.tagline}
+          </p>
           <ul
             className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 font-mono text-[0.8125rem] uppercase tracking-[0.12em] text-night-ink"
             aria-label="Contact and profiles"
