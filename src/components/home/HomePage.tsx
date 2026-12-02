@@ -42,7 +42,14 @@ function renderSection(section: SectionConfig) {
     case 'markdown':
       return <About key={section.id} content={section.content || ''} title={section.title} />;
     case 'publications':
-      return <SelectedPublications key={section.id} publications={section.publications || []} title={section.title} />;
+      return (
+        <SelectedPublications
+          key={section.id}
+          sectionId={section.id}
+          publications={section.publications || []}
+          title={section.title}
+        />
+      );
     case 'list':
       return <News key={section.id} items={section.items || []} title={section.title} limit={section.limit} />;
     case 'timeline':

@@ -176,21 +176,34 @@ for (const needle of ['Jiale Liu', 'University of Example']) {
   check(hits.length === 0, `"${needle}" appears in: ${hits.join(', ')}`);
 }
 
-// --- The homepage features the selected papers, up to the section's limit in content/about.toml ---
+// --- Each publications section on the homepage shows its papers, up to its limit in content/about.toml ---
 {
   const html = raw.get('index.html') ?? '';
-  const section = (ABOUT.sections ?? []).find((s) => s.type === 'publications' && s.filter === 'selected');
-  const limit = section?.limit ?? 5;
+  // Every paper card on the homepage, with the about.toml section it belongs to.
+  const cards = [...html.matchAll(/<article\b[^>]*\bdata-card="selected"[^>]*>/g)].map(([tag]) => ({
+    section: tag.match(/\bdata-section="([^"]*)"/)?.[1],
+    key: tag.match(/\bdata-pub="([^"]*)"/)?.[1],
+  }));
+  const allKeys = BIB_ENTRIES.map((entry) => entry.key);
   const selected = BIB_ENTRIES.filter((entry) => entry.selected).map((entry) => entry.key);
-  const expected = section ? Math.min(selected.length, limit) : 0;
-  const cards = [...html.matchAll(/data-card="selected"[^>]*?data-pub="([^"]+)"/g)].map((match) => match[1]);
-  check(
-    cards.length === expected,
-    `out/index.html features ${cards.length} papers; content/publications.bib selects ${selected.length} (limit ${limit} in content/about.toml)`,
-  );
-  for (const key of cards) {
-    check(selected.includes(key), `out/index.html features "${key}", which content/publications.bib does not select`);
+  const sections = (ABOUT.sections ?? []).filter((section) => section.type === 'publications');
+  for (const section of sections) {
+    // The rules of src/app/page.tsx: `filter = "selected"` shows the selected papers, anything else all of them.
+    const onlySelected = section.filter === 'selected';
+    const pool = onlySelected ? selected : allKeys;
+    const limit = section.limit || 5;
+    const expected = Math.min(pool.length, limit);
+    const shown = cards.filter((card) => card.section === section.id).map((card) => card.key);
+    check(
+      shown.length === expected,
+      `out/index.html: section "${section.id}" features ${shown.length} papers, expected ${expected} (content/publications.bib ${onlySelected ? 'selects' : 'has'} ${pool.length}; limit ${limit} in content/about.toml)`,
+    );
+    for (const key of shown) {
+      check(pool.includes(key), `out/index.html: section "${section.id}" features "${key}", which content/publications.bib ${onlySelected ? 'does not select' : 'does not contain'}`);
+    }
   }
+  const orphans = cards.filter((card) => !sections.some((section) => section.id === card.section));
+  check(orphans.length === 0, `out/index.html: ${orphans.length} paper card(s) belong to no publications section of content/about.toml`);
 }
 
 // --- No interactive demos left from earlier designs ---
