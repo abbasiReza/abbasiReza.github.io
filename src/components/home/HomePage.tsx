@@ -16,6 +16,8 @@ export interface SectionConfig {
   filter?: string;
   limit?: number;
   content?: string;
+  /** Publications only: "date" (default) or "first-author" (the owner's first-author papers first). */
+  order?: string;
   publications?: Publication[];
   items?: NewsItem[];
   timeline?: TimelineItem[];

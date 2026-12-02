@@ -15,6 +15,8 @@ type = "publications"
 title = "Selected research"
 filter = "selected"
 limit = 4
+# Your first-author papers first, each group newest first. Delete this line for plain date order.
+order = "first-author"
 
 [[sections]]
 id = "news"

@@ -57,3 +57,20 @@ export function groupByYear(pubs: Publication[]): Array<{ year: number; items: P
     .sort(([a], [b]) => b - a)
     .map(([year, items]) => ({ year, items }));
 }
+
+/**
+ * True when the site owner is the first author, or shares first authorship: the owner and everyone
+ * listed before them are marked as equal contributors.
+ */
+export function isFirstAuthor(pub: Publication): boolean {
+  const owner = pub.authors.findIndex((author) => author.isHighlighted);
+  if (owner === 0) return true;
+  return owner > 0 && pub.authors.slice(0, owner + 1).every((author) => author.isEqualContribution);
+}
+
+/** The owner's first-author papers first, then the rest; each group newest first, keeping file order within a year. */
+export function firstAuthorFirst(pubs: Publication[]): Publication[] {
+  const newestFirst = (a: Publication, b: Publication) => b.year - a.year;
+  // filter() copies, so the stable sorts never reorder the caller's array
+  return [...pubs.filter(isFirstAuthor).sort(newestFirst), ...pubs.filter((pub) => !isFirstAuthor(pub)).sort(newestFirst)];
+}

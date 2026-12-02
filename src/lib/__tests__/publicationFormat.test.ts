@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import type { Publication } from '@/types/publication';
-import { groupByYear, hasEqualContribution, paperLinks, venueFull, venueShort } from '@/lib/publicationFormat';
+import {
+  firstAuthorFirst,
+  groupByYear,
+  hasEqualContribution,
+  isFirstAuthor,
+  paperLinks,
+  venueFull,
+  venueShort,
+} from '@/lib/publicationFormat';
 
 function pub(overrides: Partial<Publication>): Publication {
   return {
@@ -69,5 +77,38 @@ describe('groupByYear', () => {
     const groups = groupByYear([pub({ id: 'a', year: 2023 }), pub({ id: 'b', year: 2025 }), pub({ id: 'c', year: 2025 })]);
     expect(groups.map((group) => group.year)).toEqual([2025, 2023]);
     expect(groups[0].items.map((item) => item.id)).toEqual(['b', 'c']);
+  });
+});
+
+describe('isFirstAuthor', () => {
+  const me = { name: 'Reza Abbasi', isHighlighted: true };
+
+  it('is true when the site owner is listed first', () => {
+    expect(isFirstAuthor(pub({ authors: [me, { name: 'B' }] }))).toBe(true);
+  });
+
+  it('is true for shared first authorship: the owner and everyone before them marked equal', () => {
+    expect(isFirstAuthor(pub({ authors: [{ name: 'A', isEqualContribution: true }, { ...me, isEqualContribution: true }, { name: 'C' }] }))).toBe(true);
+  });
+
+  it('is false for a later author, even after equal first authors', () => {
+    expect(isFirstAuthor(pub({ authors: [{ name: 'A', isEqualContribution: true }, { name: 'B', isEqualContribution: true }, me] }))).toBe(false);
+    expect(isFirstAuthor(pub({ authors: [{ name: 'A' }, me] }))).toBe(false);
+    expect(isFirstAuthor(pub({ authors: [{ name: 'A' }] }))).toBe(false);
+  });
+});
+
+describe('firstAuthorFirst', () => {
+  it("puts the owner's first-author papers first, each group newest first, leaving the input as it was", () => {
+    const me = { name: 'Reza Abbasi', isHighlighted: true };
+    const other = { name: 'A' };
+    const input = [
+      pub({ id: 'cvpr25', year: 2025, authors: [me, other] }),
+      pub({ id: 'tmlr25', year: 2025, authors: [other, me] }),
+      pub({ id: 'ecai24', year: 2024, authors: [other, me] }),
+      pub({ id: 'eccv24', year: 2024, authors: [me, other] }),
+    ];
+    expect(firstAuthorFirst(input).map((item) => item.id)).toEqual(['cvpr25', 'eccv24', 'tmlr25', 'ecai24']);
+    expect(input.map((item) => item.id)).toEqual(['cvpr25', 'tmlr25', 'ecai24', 'eccv24']);
   });
 });

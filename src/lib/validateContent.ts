@@ -134,3 +134,15 @@ export function validateHero(data: unknown, file: string): HeroConfig {
     bio: requiredText(hero, 'bio', file, 'hero'),
   };
 }
+
+export type PublicationOrder = 'date' | 'first-author';
+
+/**
+ * A publications section's `order` in about.toml: "date" (the default, newest first) or "first-author"
+ * (the owner's first-author papers first). A typo fails the build instead of silently reordering.
+ */
+export function validatePublicationOrder(section: { id?: unknown; order?: unknown }, file: string): PublicationOrder {
+  const order = section.order ?? 'date';
+  if (order === 'date' || order === 'first-author') return order;
+  return fail(file, `section "${String(section.id)}": order`, `must be "date" or "first-author" (got "${String(order)}")`);
+}

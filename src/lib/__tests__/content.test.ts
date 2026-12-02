@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ContentError, parseTomlOrThrow } from '@/lib/content';
-import { validateCardPage, validateHero, validateNews, validateTimeline } from '@/lib/validateContent';
+import { validateCardPage, validateHero, validateNews, validatePublicationOrder, validateTimeline } from '@/lib/validateContent';
 
 describe('parseTomlOrThrow', () => {
   const broken = '[[news]]\ndate = "2026-09\n';
@@ -79,5 +79,20 @@ describe('validateHero', () => {
 
   it('returns tagline, role and bio', () => {
     expect(validateHero({ hero }, 'about.toml')).toEqual(hero);
+  });
+});
+
+describe('validatePublicationOrder', () => {
+  it('defaults to "date" and accepts "first-author"', () => {
+    expect(validatePublicationOrder({ id: 'selected' }, 'about.toml')).toBe('date');
+    expect(validatePublicationOrder({ id: 'selected', order: 'date' }, 'about.toml')).toBe('date');
+    expect(validatePublicationOrder({ id: 'selected', order: 'first-author' }, 'about.toml')).toBe('first-author');
+  });
+
+  it('names the section and the allowed values for anything else', () => {
+    expect(() => validatePublicationOrder({ id: 'selected', order: 'first_author' }, 'about.toml')).toThrow(ContentError);
+    expect(() => validatePublicationOrder({ id: 'selected', order: 'first_author' }, 'about.toml')).toThrow(
+      /^content\/about\.toml: section "selected": order: must be "date" or "first-author" \(got "first_author"\)/,
+    );
   });
 });

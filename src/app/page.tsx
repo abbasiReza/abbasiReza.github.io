@@ -1,7 +1,8 @@
 import { getConfig } from '@/lib/config';
 import { ContentError, getBibtexContent, getMarkdownContent, requireTomlContent } from '@/lib/content';
-import { validateHero, validateNews, validateTimeline } from '@/lib/validateContent';
+import { validateHero, validateNews, validatePublicationOrder, validateTimeline } from '@/lib/validateContent';
 import { sortNewestFirst } from '@/lib/format';
+import { firstAuthorFirst } from '@/lib/publicationFormat';
 import { parseBibTeX } from '@/lib/bibtexParser';
 import { obfuscateEmail } from '@/lib/email';
 import HomePage, { type HomePageLocaleData, type SectionConfig } from '@/components/home/HomePage';
@@ -20,9 +21,13 @@ function processSections(sections: SectionConfig[], locale?: string): SectionCon
         const filteredPubs = section.filter === 'selected'
           ? allPubs.filter((p) => p.selected)
           : allPubs;
+        // `order = "first-author"` in about.toml puts the owner's first-author papers first.
+        const ordered = validatePublicationOrder(section, 'about.toml') === 'first-author'
+          ? firstAuthorFirst(filteredPubs)
+          : filteredPubs;
         return {
           ...section,
-          publications: filteredPubs.slice(0, section.limit || 5),
+          publications: ordered.slice(0, section.limit || 5),
         };
       }
       case 'list': {
