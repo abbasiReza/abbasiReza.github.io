@@ -11,6 +11,8 @@ import { hasEqualContribution } from '@/lib/publicationFormat';
 interface SelectedPublicationsProps {
   publications: Publication[];
   title?: string;
+  /** The section's `id` in content/about.toml; marks its cards so the site check can count them per section. */
+  sectionId?: string;
 }
 
 function Teaser({ pub }: { pub: Publication }) {
@@ -34,7 +36,7 @@ function Teaser({ pub }: { pub: Publication }) {
   );
 }
 
-export default function SelectedPublications({ publications, title = 'Selected research' }: SelectedPublicationsProps) {
+export default function SelectedPublications({ publications, title = 'Selected research', sectionId }: SelectedPublicationsProps) {
   return (
     <section aria-labelledby="selected-research">
       <SectionHeader
@@ -51,7 +53,7 @@ export default function SelectedPublications({ publications, title = 'Selected r
       />
       <div className="grid gap-x-10 gap-y-14 min-[720px]:grid-cols-2">
         {publications.map((pub) => (
-          <article key={pub.id} data-card="selected" data-pub={pub.id} className="group flex min-w-0 flex-col">
+          <article key={pub.id} data-card="selected" data-section={sectionId} data-pub={pub.id} className="group flex min-w-0 flex-col">
             <Teaser pub={pub} />
             <div className="mt-5">
               <VenueBadge pub={pub} />
