@@ -14,6 +14,8 @@ export interface TextPageConfig extends BasePageConfig {
     source: string;
     /** Optional PDF offered as "Download PDF", e.g. /assets/pdf/Reza_Abbasi_CV.pdf. */
     pdf?: string;
+    /** Optional bibliography (e.g. publications.bib), listed in full where the Markdown has a <!-- publications --> line. */
+    publications?: string;
 }
 
 export interface CardItem {

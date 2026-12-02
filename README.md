@@ -14,7 +14,7 @@ to `main`, and the site rebuilds in about two minutes.
 | Add news | [`content/news.toml`](content/news.toml): add a `[[news]]` block with `date = "YYYY-MM"` and `content = "…"` (Markdown). Order in the file does not matter; the site shows newest first. |
 | Change the bio | [`content/bio.md`](content/bio.md) (shown under your name); tagline and role line in [`content/about.toml`](content/about.toml) (`[hero]`). |
 | Reorder the homepage | [`content/about.toml`](content/about.toml): the `[[sections]]` blocks below the hero appear in file order. |
-| Update the CV | [`content/cv.md`](content/cv.md) for the web page. To replace the PDF, upload your own file to [`public/assets/pdf/`](public/assets/pdf/) as `Reza_Abbasi_CV.pdf`, or regenerate it from the web CV (below). |
+| Update the CV | [`content/cv.md`](content/cv.md) for the web page. Its publication list is built from [`content/publications.bib`](content/publications.bib) and appears at the `<!-- publications -->` line (keep that line), so a new paper shows up on the web CV by itself. The PDF is a snapshot: after adding a paper, regenerate it from the web CV (below), or upload your own file to [`public/assets/pdf/`](public/assets/pdf/) as `Reza_Abbasi_CV.pdf`. |
 | Projects | [`content/projects.toml`](content/projects.toml): one `[[items]]` block per project (`title`, `subtitle`, `content`, `link`, `tags`). |
 | Education strip | [`content/timeline.toml`](content/timeline.toml). |
 | Links and email | [`content/config.toml`](content/config.toml) (`[social]`). The email is never written into the pages as plain text. |

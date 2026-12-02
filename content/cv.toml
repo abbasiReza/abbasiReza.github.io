@@ -2,3 +2,5 @@ type = "text"
 title = "CV"
 source = "cv.md"
 pdf = "/assets/pdf/Reza_Abbasi_CV.pdf"
+# The full publication list, built from this file, appears where cv.md has the line <!-- publications -->.
+publications = "publications.bib"

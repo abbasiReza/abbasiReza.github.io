@@ -1,10 +1,15 @@
 import ReactMarkdown from 'react-markdown';
+import CvPublications from '@/components/pages/CvPublications';
 import MarkdownLink from '@/components/ui/MarkdownLink';
+import { splitAtPublications } from '@/lib/cv';
 import type { TextPageConfig } from '@/types/page';
+import type { Publication } from '@/types/publication';
 
 interface TextPageProps {
   config: TextPageConfig;
   content: string;
+  /** Set when the page's .toml names a bibliography: listed in full at the Markdown's <!-- publications --> line. */
+  publications?: Publication[];
   embedded?: boolean;
 }
 
@@ -34,7 +39,9 @@ const markdownComponents = {
 };
 
 /** A Markdown page (type = "text"), used for the CV. Shows a PDF download when `pdf` is set. */
-export default function TextPage({ config, content, embedded = false }: TextPageProps) {
+export default function TextPage({ config, content, publications, embedded = false }: TextPageProps) {
+  // Throws (failing the build, naming the file) if the Markdown lost its <!-- publications --> line.
+  const parts = publications ? splitAtPublications(content, config.source) : null;
   return (
     <div className="text-page">
       <header
@@ -55,7 +62,15 @@ export default function TextPage({ config, content, embedded = false }: TextPage
         )}
       </header>
       <div className="max-w-[72ch] text-neutral-700">
-        <ReactMarkdown components={markdownComponents}>{content}</ReactMarkdown>
+        {parts && publications ? (
+          <>
+            <ReactMarkdown components={markdownComponents}>{parts.before}</ReactMarkdown>
+            <CvPublications publications={publications} />
+            <ReactMarkdown components={markdownComponents}>{parts.after}</ReactMarkdown>
+          </>
+        ) : (
+          <ReactMarkdown components={markdownComponents}>{content}</ReactMarkdown>
+        )}
       </div>
     </div>
   );

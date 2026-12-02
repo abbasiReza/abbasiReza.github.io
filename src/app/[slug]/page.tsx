@@ -36,10 +36,15 @@ function loadDynamicPageData(slug: string, locale?: string): DynamicPageLocaleDa
     if (textConfig.pdf) {
       requirePublicFile(textConfig.pdf, `${slug}.toml`, 'pdf');
     }
+    // The CV lists every paper from the bibliography, so it never falls behind the Publications page.
+    const publications = textConfig.publications
+      ? parseBibTeX(requireReferencedFile(textConfig.publications, `${slug}.toml`, 'publications', locale), locale)
+      : undefined;
     return {
       type: 'text',
       config: textConfig,
       content,
+      publications,
     };
   }
 

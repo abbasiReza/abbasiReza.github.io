@@ -16,6 +16,7 @@ const OUT = 'out';
 // today's wording, so a routine edit on github.com still deploys, and a mismatch names the file.
 const ABOUT = parse(readFileSync('content/about.toml', 'utf8'));
 const CONFIG = parse(readFileSync('content/config.toml', 'utf8'));
+const CV = existsSync('content/cv.toml') ? parse(readFileSync('content/cv.toml', 'utf8')) : {};
 const BIB_ENTRIES = bibEntries(readFileSync('content/publications.bib', 'utf8'));
 /** The contact address from content/config.toml: never in the pages as plain text, but in the CV PDF. */
 const CONTACT_EMAIL = CONFIG.social?.email ?? '';
@@ -155,6 +156,16 @@ for (const needle of [CONTACT_EMAIL, 'reza.abbasi.uni@gmail.com'].filter(Boolean
       check(text.includes(award), `content/publications.bib: entry "${key}": its award "${award}" is not shown on /publications/`);
     }
   }
+}
+
+// --- The CV lists every paper when content/cv.toml names the bibliography (`publications`) ---
+if (CV.publications) {
+  const html = raw.get('cv/index.html') ?? '';
+  const missing = BIB_ENTRIES.filter(({ key }) => !html.includes(`data-cv-pub="${key}"`)).map(({ key }) => key);
+  check(
+    missing.length === 0,
+    `/cv/ does not list ${missing.join(', ')} from content/${CV.publications} (is the <!-- publications --> line still in content/cv.md?)`,
+  );
 }
 
 // --- Any page that stars an equal-contribution author also explains the star ---

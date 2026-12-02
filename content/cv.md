@@ -2,7 +2,7 @@
 
 ## Education
 
-### PhD, EPFL · 2026–present
+### PhD in Computer and Communication Sciences (EDIC), EPFL · 2026–present
 Visual Intelligence and Learning Lab (VILAB), advised by Amir Zamir. Lausanne, Switzerland.
 
 ### MSc in Computer Engineering, Sharif University of Technology · 2021–2024
@@ -10,6 +10,10 @@ GPA 4.00/4.00. Thesis: *Medical Image Retrieval with Self-Supervised Models*. Ad
 
 ### BSc in Computer Engineering, Isfahan University of Technology · 2016–2020
 Advisor: Hossein Falsafain.
+
+## Publications
+
+<!-- publications: the full list appears here, built from content/publications.bib -->
 
 ## Research experience
 
@@ -21,10 +25,6 @@ With Mahdieh Soleymani Baghshah. Evaluated multimodal representation models, des
 
 ### Research collaboration, Shahid Beheshti University · Mar 2022 – Apr 2024
 With Hossein Mohammad-Rahimi. Self-supervised learning for dental diagnosis: classification and segmentation of dental imaging datasets.
-
-## Publications
-
-Ten papers, including CVPR 2025, ECCV 2024, TMLR and ECAI 2024. Full list at [abbasireza.github.io/publications](https://abbasireza.github.io/publications/).
 
 ## Teaching
 

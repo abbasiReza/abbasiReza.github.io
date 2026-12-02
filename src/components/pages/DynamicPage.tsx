@@ -10,7 +10,7 @@ import {
 
 export type DynamicPageLocaleData =
   | { type: 'publication'; config: PublicationPageConfig; publications: Publication[] }
-  | { type: 'text'; config: TextPageConfig; content: string }
+  | { type: 'text'; config: TextPageConfig; content: string; publications?: Publication[] }
   | { type: 'card'; config: CardPageConfig };
 
 /** Publications, CV and Projects pages, rendered on the server (the publications list hydrates for search). */
@@ -22,7 +22,7 @@ export default function DynamicPage({ data: pageData }: { data: DynamicPageLocal
         <PublicationsList config={pageData.config} publications={pageData.publications} />
       )}
       {pageData.type === 'text' && (
-        <TextPage config={pageData.config} content={pageData.content} />
+        <TextPage config={pageData.config} content={pageData.content} publications={pageData.publications} />
       )}
       {pageData.type === 'card' && (
         <CardPage config={pageData.config} />
