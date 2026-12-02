@@ -1,6 +1,5 @@
 import { getConfig } from '@/lib/config';
-import { ContentError, getBibtexContent, getMarkdownContent, requireJsonContent, requireTomlContent } from '@/lib/content';
-import { validateClipSky } from '@/lib/clipSky';
+import { ContentError, getBibtexContent, getMarkdownContent, requireTomlContent } from '@/lib/content';
 import { validateHero, validateNews, validateTimeline } from '@/lib/validateContent';
 import { sortNewestFirst } from '@/lib/format';
 import { parseBibTeX } from '@/lib/bibtexParser';
@@ -21,14 +20,9 @@ function processSections(sections: SectionConfig[], locale?: string): SectionCon
         const filteredPubs = section.filter === 'selected'
           ? allPubs.filter((p) => p.selected)
           : allPubs;
-        // A section can open with Fig. 1, the CLIP sky (`figure` in about.toml names its data).
-        const sky = section.figure
-          ? validateClipSky(requireJsonContent(section.figure, locale), section.figure)
-          : undefined;
         return {
           ...section,
           publications: filteredPubs.slice(0, section.limit || 5),
-          sky,
         };
       }
       case 'list': {

@@ -16,10 +16,6 @@ const OUT = 'out';
 // today's wording, so a routine edit on github.com still deploys, and a mismatch names the file.
 const ABOUT = parse(readFileSync('content/about.toml', 'utf8'));
 const CONFIG = parse(readFileSync('content/config.toml', 'utf8'));
-/** The publications section that opens with Fig. 1 (the CLIP sky), if about.toml names one. */
-const FIGURE_SECTION = (ABOUT.sections ?? []).find((section) => section.type === 'publications' && section.figure);
-const SKY_FILE = FIGURE_SECTION ? `content/${FIGURE_SECTION.figure}` : null;
-const SKY = SKY_FILE ? JSON.parse(readFileSync(SKY_FILE, 'utf8')) : null;
 const BIB_ENTRIES = bibEntries(readFileSync('content/publications.bib', 'utf8'));
 /** The contact address from content/config.toml: never in the pages as plain text, but in the CV PDF. */
 const CONTACT_EMAIL = CONFIG.social?.email ?? '';
@@ -126,38 +122,26 @@ for (const needle of [CONTACT_EMAIL, 'reza.abbasi.uni@gmail.com'].filter(Boolean
   check(Boolean(tagline) && home.includes(tagline), `content/about.toml: hero.tagline ("${tagline}") is not on the homepage`);
 }
 
-// --- Fig. 1: the CLIP sky opens Selected research, honest and self-contained ---
+// --- Homepage layout: the portrait, no outside images, and the hero before the sections, in about.toml's order ---
 {
   const html = raw.get('index.html') ?? '';
-  const home = pageText('index.html');
   const avatar = CONFIG.author?.avatar ?? '';
   check(Boolean(avatar) && html.includes(avatar), `content/config.toml: author.avatar ("${avatar}") is not on the homepage`);
   check(!/picsum\.photos|images\.unsplash\.com|<img[^>]+src="https?:/.test(html), 'out/index.html loads images from another site');
-  check(!html.includes('night-band'), 'out/index.html: the old dark sky band is still there');
-  if (SKY) {
-    check(html.includes('data-clip-sky'), `content/about.toml: section "${FIGURE_SECTION.id}" names figure "${FIGURE_SECTION.figure}", but out/index.html has no CLIP sky`);
-    // count markup only: the inline RSC payload repeats attribute names as JSON
-    const stars = (SKY.pairs?.length ?? 0) * 2;
-    check((html.match(/<circle[^>]*data-star/g)?.length ?? 0) === stars, `out/index.html: the still globe should draw ${stars} stars (2 × the pairs in ${SKY_FILE})`);
-    check(home.includes('Fig. 1'), 'out/index.html: the CLIP sky is not captioned as Fig. 1');
-    check(home.includes('CLIP ViT-L/14'), 'out/index.html: the CLIP sky does not name the model');
-    // Every photographer is credited by name (the heading above the names depends on where the photos come from).
-    const authors = [...new Set((SKY.pairs ?? []).map((pair) => pair.credit?.author).filter(Boolean))];
-    const uncredited = authors.filter((author) => !home.includes(author.replace(/[’‘]/g, "'").replace(/\s+/g, ' ')));
-    check(authors.length > 0 && uncredited.length === 0, `out/index.html: no photo credit for ${uncredited.join(', ') || 'any photo'} (from ${SKY_FILE})`);
-    const lead = markdownText(FIGURE_SECTION.lead ?? '');
-    check(!lead || home.includes(lead), `content/about.toml: section "${FIGURE_SECTION.id}": lead ("${lead}") is not on the homepage`);
-    check(!/Fig\. \d/.test(lead) || html.includes('Fig. '), 'out/index.html: "Fig." and its number can be split across two lines in the lead');
-    // Reza's order: me first, then Selected research, which opens with Fig. 1 before its cards.
-    const me = html.indexOf('id="hero-name"');
-    const research = html.indexOf('id="selected-research"');
-    const figure = html.indexOf('data-clip-sky');
-    const card = html.indexOf('data-card="selected"');
-    check(
-      me > -1 && research > me && figure > research && card > figure,
-      'out/index.html: the order should be the hero (me), then Selected research opening with Fig. 1 (the CLIP sky), then its cards',
-    );
-  }
+  // The heading id each section type renders (src/components/home/*.tsx).
+  const headingIds = { publications: 'selected-research', list: 'news', timeline: 'timeline', markdown: 'about-section' };
+  const wanted = ['hero-name', ...(ABOUT.sections ?? []).map((section) => headingIds[section.type] ?? `(unknown type "${section.type}")`)];
+  let previous = -1;
+  const misplaced = wanted.filter((id) => {
+    const at = html.indexOf(`id="${id}"`, previous + 1);
+    if (at === -1) return true;
+    previous = at;
+    return false;
+  });
+  check(
+    misplaced.length === 0,
+    `out/index.html: expected the hero, then the [[sections]] of content/about.toml in order (${wanted.join(' → ')}); missing or out of order: ${misplaced.join(', ')}`,
+  );
 }
 
 // --- Every entry in content/publications.bib is on /publications/, with its award ---
@@ -215,6 +199,9 @@ for (const needle of ['Jiale Liu', 'University of Example']) {
   check(!html.includes('data-clip-playground'), 'out/index.html still contains the CLIP playground');
   check(!existsSync(join(OUT, 'demo/clip')), 'out/demo/clip/ still ships playground images');
   check(!existsSync(join(OUT, 'demo/scene-01.webp')), 'out/demo/ still ships the removed binding-demo images');
+  check(!html.includes('data-clip-sky'), 'out/index.html still contains the CLIP sky (Fig. 1)');
+  check(!existsSync(join(OUT, 'sky')), 'out/sky/ still ships the CLIP sky photos');
+  check(!html.includes('night-band'), 'out/index.html: the old dark sky band is still there');
 }
 
 // --- Generated assets: social preview image and the CV PDF (made from the /cv/ page) ---

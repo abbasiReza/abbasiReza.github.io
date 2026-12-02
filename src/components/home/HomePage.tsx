@@ -6,7 +6,6 @@ import Timeline from '@/components/home/Timeline';
 import type { TimelineItem } from '@/lib/validateContent';
 import type { SiteConfig } from '@/lib/config';
 import type { Publication } from '@/types/publication';
-import type { ClipSkyData } from '@/lib/skyTypes';
 
 /** A homepage section from content/about.toml, with its data loaded on the server. */
 export interface SectionConfig {
@@ -17,10 +16,6 @@ export interface SectionConfig {
   filter?: string;
   limit?: number;
   content?: string;
-  /** Publications only: the CLIP sky data shown as Fig. 1, and the sentence beside it. */
-  figure?: string;
-  lead?: string;
-  sky?: ClipSkyData;
   publications?: Publication[];
   items?: NewsItem[];
   timeline?: TimelineItem[];
@@ -47,15 +42,7 @@ function renderSection(section: SectionConfig) {
     case 'markdown':
       return <About key={section.id} content={section.content || ''} title={section.title} />;
     case 'publications':
-      return (
-        <SelectedPublications
-          key={section.id}
-          publications={section.publications || []}
-          title={section.title}
-          lead={section.lead}
-          sky={section.sky}
-        />
-      );
+      return <SelectedPublications key={section.id} publications={section.publications || []} title={section.title} />;
     case 'list':
       return <News key={section.id} items={section.items || []} title={section.title} limit={section.limit} />;
     case 'timeline':
@@ -65,7 +52,7 @@ function renderSection(section: SectionConfig) {
   }
 }
 
-/** The homepage, rendered on the server: who Reza is, then the sections (Selected research opens with Fig. 1, the CLIP sky). */
+/** The homepage, rendered on the server: who Reza is, then the sections in content/about.toml's order. */
 export default function HomePage({ data }: { data: HomePageLocaleData }) {
   return (
     <>

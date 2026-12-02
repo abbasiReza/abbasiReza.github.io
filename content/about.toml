@@ -4,21 +4,17 @@ title = "About"
 # The top of the homepage: your name, `role`, `tagline` and bio, beside your photo.
 # `bio` names a Markdown file in content/.
 [hero]
-tagline = "I work on vision–language models: how CLIP-style models tie images and words into one shared space, and where that space breaks."
-role = "PhD student at EPFL, advised by [Amir Zamir](https://vilab.epfl.ch/zamir/) ([VILAB](https://vilab.epfl.ch/))"
+tagline = "My research focuses on vision-language models: how CLIP-style models align images and text in a shared representation space, and where that alignment fails."
+role = "PhD student at EPFL, advised by Prof. [Amir Zamir](https://vilab.epfl.ch/zamir/) ([VILAB](https://vilab.epfl.ch/))"
 bio = "bio.md"
 
 # Homepage sections, shown in this order below the hero.
-# A publications section can open with Fig. 1, the CLIP sky: `figure` names the data written by
-# scripts/clip-sky/make_sky.py, and `lead` is the sentence shown beside it (Markdown, like `role`).
 [[sections]]
 id = "selected"
 type = "publications"
 title = "Selected research"
 filter = "selected"
 limit = 4
-figure = "demo/clip-sky.json"
-lead = "CLIP maps images and words into one shared space (Fig. 1). My papers ask where that space breaks."
 
 [[sections]]
 id = "news"

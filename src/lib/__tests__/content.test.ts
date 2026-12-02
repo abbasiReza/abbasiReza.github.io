@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ContentError, parseJsonOrThrow, parseTomlOrThrow } from '@/lib/content';
+import { ContentError, parseTomlOrThrow } from '@/lib/content';
 import { validateCardPage, validateHero, validateNews, validateTimeline } from '@/lib/validateContent';
 
 describe('parseTomlOrThrow', () => {
@@ -77,19 +77,7 @@ describe('validateHero', () => {
     expect(() => validateHero({ hero: { ...hero, tagline: undefined } }, 'about.toml')).toThrow(/hero\.tagline/);
   });
 
-  it('returns tagline, role and bio: the CLIP sky is Fig. 1 of Selected research, not part of the hero', () => {
+  it('returns tagline, role and bio', () => {
     expect(validateHero({ hero }, 'about.toml')).toEqual(hero);
-    expect(validateHero({ hero: { ...hero, sky: 'demo/clip-sky.json' } }, 'about.toml')).toEqual(hero);
-  });
-});
-
-describe('parseJsonOrThrow', () => {
-  it('names the file when the JSON is malformed', () => {
-    expect(() => parseJsonOrThrow('{"note": "x",}', 'demo/clip-sky.json')).toThrow(ContentError);
-    expect(() => parseJsonOrThrow('{"note": "x",}', 'demo/clip-sky.json')).toThrow(/^content\/demo\/clip-sky\.json: invalid JSON/);
-  });
-
-  it('returns the parsed value', () => {
-    expect(parseJsonOrThrow('{"note": "x"}', 'demo/clip-sky.json')).toEqual({ note: 'x' });
   });
 });
