@@ -1,0 +1,53 @@
+[site]
+title = "Reza Abbasi"
+description = "PhD student at EPFL working on multimodal representation learning."
+url = "https://abbasireza.github.io"
+favicon = "/favicon.svg"
+
+[author]
+name = "Reza Abbasi"
+title = "PhD Student"
+institution = "EPFL"
+avatar = "/avatar2.webp"
+
+# Contact and profiles (leave blank or delete a line to hide it).
+# The email is never written into the pages as plain text.
+[social]
+email = "reza.abbasi@epfl.ch"
+location = "Lausanne, Switzerland"
+google_scholar = "https://scholar.google.com/citations?user=B_lX57gAAAAJ"
+github = "https://github.com/abbasiReza"
+linkedin = "https://www.linkedin.com/in/reza-abbasi-sut"
+
+[features]
+enable_likes = false
+enable_one_page_mode = false
+
+[i18n]
+enabled = false
+locales = ["en"]
+default_locale = "en"
+
+[[navigation]]
+title = "About"
+type = "page"
+target = "about"
+href = "/"
+
+[[navigation]]
+title = "Publications"
+type = "page"
+target = "publications"
+href = "/publications/"
+
+[[navigation]]
+title = "Projects"
+type = "page"
+target = "projects"
+href = "/projects/"
+
+[[navigation]]
+title = "CV"
+type = "page"
+target = "cv"
+href = "/cv/"

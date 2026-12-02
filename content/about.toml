@@ -1,0 +1,30 @@
+type = "about"
+title = "About"
+
+# The top of the homepage: your name, `role`, `tagline` and bio, beside your photo.
+# `bio` names a Markdown file in content/.
+[hero]
+tagline = "My research focuses on vision-language models: how CLIP-style models align images and text in a shared representation space, and where that alignment fails."
+role = "PhD student at EPFL, advised by Prof. [Amir Zamir](https://vilab.epfl.ch/zamir/) ([VILAB](https://vilab.epfl.ch/))"
+bio = "bio.md"
+
+# Homepage sections, shown in this order below the hero.
+[[sections]]
+id = "selected"
+type = "publications"
+title = "Selected research"
+filter = "selected"
+limit = 4
+
+[[sections]]
+id = "news"
+type = "list"
+title = "News"
+source = "news.toml"
+limit = 5
+
+[[sections]]
+id = "education"
+type = "timeline"
+title = "Education"
+source = "timeline.toml"

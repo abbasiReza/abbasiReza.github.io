@@ -1,0 +1,4 @@
+type = "publication"
+title = "Publications"
+description = "Conference, journal and workshop papers, newest first."
+source = "publications.bib"

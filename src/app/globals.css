@@ -1,0 +1,290 @@
+@import "tailwindcss";
+
+/* Dark mode uses the class strategy (set before paint by the inline script in layout.tsx). */
+@variant dark (&:where(.dark, .dark *));
+
+/*
+ * Editorial palette (spec: plan/2026-12-01-site-redesign.md).
+ * PRISM's token names are kept so components that are not rewritten inherit the palette.
+ * The neutral ramp runs paper → ink; in .dark it inverts for 50–700, while 800/900 stay
+ * dark because PRISM components use them as dark-mode surfaces.
+ */
+:root,
+.light {
+  --background: #f7f4ee;
+  --foreground: #17160f;
+
+  --primary: #17160f;
+  --primary-light: #3f3d37;
+  --primary-dark: #000000;
+
+  /* EPFL Groseille: 6.6:1 on white, AA for body text. */
+  --accent: #b51f1f;
+  --accent-light: #d0443a;
+  --accent-dark: #8e1717;
+  /* EPFL Rouge, reserved for large marks only. */
+  --rouge: #ff0000;
+
+  --muted: #5e5b53;
+  --rule: #e3ded3;
+  --card: #fffdf8;
+
+  --neutral-50: #fbf9f5;
+  --neutral-100: #f1ede4;
+  --neutral-200: #e3ded3;
+  --neutral-300: #cfc8ba;
+  --neutral-400: #a39c8e;
+  --neutral-500: #716b60;
+  --neutral-600: #5e5b53;
+  --neutral-700: #3f3d37;
+  --neutral-800: #2a2924;
+  --neutral-900: #17160f;
+
+  --success: #2f7d4f;
+  --warning: #b7791f;
+  --error: #b51f1f;
+  --info: #2b6cb0;
+
+}
+
+.dark {
+  --background: #111214;
+  --foreground: #eceae4;
+
+  --primary: #eceae4;
+  --primary-light: #d8d5cd;
+  --primary-dark: #ffffff;
+
+  --accent: #ff6b5e;
+  --accent-light: #ff8a7f;
+  --accent-dark: #e5544a;
+
+  --muted: #b3b0a8;
+  --rule: #2a2b30;
+  --card: #17191c;
+
+  --neutral-50: #16171a;
+  --neutral-100: #1c1d21;
+  --neutral-200: #2a2b30;
+  --neutral-300: #3a3b40;
+  --neutral-400: #5c5d62;
+  --neutral-500: #8e8c86;
+  --neutral-600: #b3b0a8;
+  --neutral-700: #d8d5cd;
+  --neutral-800: #1c1d21;
+  --neutral-900: #111214;
+
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-light: var(--primary-light);
+  --color-primary-dark: var(--primary-dark);
+  --color-accent: var(--accent);
+  --color-accent-light: var(--accent-light);
+  --color-accent-dark: var(--accent-dark);
+  --color-rouge: var(--rouge);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-card: var(--card);
+
+  --color-neutral-50: var(--neutral-50);
+  --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
+  --color-neutral-300: var(--neutral-300);
+  --color-neutral-400: var(--neutral-400);
+  --color-neutral-500: var(--neutral-500);
+  --color-neutral-600: var(--neutral-600);
+  --color-neutral-700: var(--neutral-700);
+  --color-neutral-800: var(--neutral-800);
+  --color-neutral-900: var(--neutral-900);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+
+
+  /* Font families come from next/font variables set on <html> in layout.tsx. */
+  --font-sans: var(--font-source-sans-3), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-source-serif-4), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+/* ---------- Base ---------- */
+
+/* In @layer base so Tailwind utilities (font-mono on a heading, underline offsets) can override. */
+@layer base {
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-source-sans-3), ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.0625rem; /* 17px */
+    line-height: 1.6;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-source-serif-4), Georgia, "Times New Roman", serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+
+  a {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+/* Typography utilities */
+.text-balance {
+  text-wrap: balance;
+}
+
+.text-pretty {
+  text-wrap: pretty;
+}
+
+/* Card surface */
+.card-bg {
+  background-color: var(--card);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--neutral-300);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--neutral-400);
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Print ---------- */
+
+/* The CV page doubles as the printable CV (and the generated PDF). */
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  nav,
+  footer,
+  [data-print-hide] {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 10.5pt;
+  }
+
+  main * {
+    color: #000000 !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-source-serif-4), Georgia, "Times New Roman", serif !important;
+    break-after: avoid;
+  }
+
+  .text-page header {
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .text-page header h1 {
+    font-size: 22pt;
+  }
+
+  /* Use the full A4 width instead of the on-screen reading measure. */
+  .text-page > div {
+    max-width: none;
+  }
+
+  .text-page h2 {
+    margin-top: 1.1rem;
+    margin-bottom: 0.4rem;
+    padding-top: 0.45rem;
+    font-size: 13pt;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .text-page h2 > span {
+    display: none;
+  }
+
+  .text-page h3 {
+    margin-top: 0.55rem;
+    font-size: 11pt;
+    text-wrap: wrap;
+  }
+
+  .text-page p,
+  .text-page li {
+    font-size: 10pt;
+    line-height: 1.45;
+  }
+
+  a {
+    text-decoration: none !important;
+  }
+
+  li {
+    break-inside: avoid;
+  }
+}
