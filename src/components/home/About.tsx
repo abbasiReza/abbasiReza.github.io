@@ -1,22 +1,25 @@
-import ReactMarkdown from 'react-markdown';
-import SectionHeader from '@/components/home/SectionHeader';
-import MarkdownLink from '@/components/ui/MarkdownLink';
+import { Row } from '@/components/layout/Row';
+import { Markdown } from '@/components/ui/Markdown';
 
 interface AboutProps {
   content: string;
   title?: string;
 }
 
-/** A free-form Markdown section on the homepage (type = "markdown" in about.toml). */
+/** A free-form Markdown section on the homepage (type = "markdown" in content/about.toml). */
 export default function About({ content, title = 'About' }: AboutProps) {
-  const resolvedTitle = title;
-
   return (
     <section aria-labelledby="about-section">
-      <SectionHeader id="about-section" title={resolvedTitle} />
-      <div className="max-w-[68ch] space-y-4 text-neutral-700">
-        <ReactMarkdown components={{ a: MarkdownLink }}>{content}</ReactMarkdown>
-      </div>
+      <Row>
+        <h2 id="about-section" className="hand">
+          {title}
+        </h2>
+      </Row>
+      <Row>
+        <div className="prose">
+          <Markdown>{content}</Markdown>
+        </div>
+      </Row>
     </section>
   );
 }

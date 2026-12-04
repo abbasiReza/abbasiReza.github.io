@@ -1,0 +1,278 @@
+/* The sheet of paper: its margin and rule, what is written in the margin, and the prints lying on it. */
+
+.sheet {
+  position: relative;
+  max-width: 1010px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 44px var(--pad) 72px;
+}
+
+/* The red margin rule of ruled paper. */
+.sheet::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--pad) + var(--margin) + 15px);
+  width: 1.5px;
+  background: var(--rule);
+}
+
+/* One line of the sheet: what the pen wrote in the margin, and the print beside it. */
+.row {
+  display: grid;
+  grid-template-columns: var(--margin) minmax(0, 1fr);
+  column-gap: var(--gap);
+}
+
+.margin {
+  position: relative;
+  min-width: 0;
+  text-align: right;
+}
+
+.body {
+  min-width: 0;
+  max-width: 700px;
+}
+
+/* ---------- Written in the margin ---------- */
+
+/* The contents. The first row (.lead) keeps room for it. */
+.contents {
+  position: absolute;
+  top: 44px;
+  left: var(--pad);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  width: var(--margin);
+  padding-top: 10px;
+  font-size: 35px;
+  text-transform: lowercase;
+  transform: rotate(-2deg);
+  transform-origin: right top;
+}
+
+.contents a {
+  position: relative;
+  text-decoration-thickness: 1.6px;
+  text-underline-offset: 4px;
+}
+
+/* The page you are on is circled, not underlined. The circle stays clear of the margin rule. */
+.contents a[aria-current='page'] {
+  text-decoration: none;
+}
+
+.contents .circle {
+  left: -13px;
+  width: calc(100% + 22px);
+}
+
+.lead {
+  min-height: calc(var(--nav-items, 4) * 43px + 14px);
+}
+
+.lead::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+
+/* A date or period beside its entry. */
+.date {
+  display: block;
+  padding-top: 1px;
+  font-size: 31px;
+}
+
+.entry {
+  padding: 5px 0;
+}
+
+/* "last updated", bottom right. */
+.updated {
+  margin-top: 60px;
+  font-size: 31px;
+  text-align: right;
+  transform: rotate(-1deg);
+}
+
+/* ---------- Prints ---------- */
+
+/* The portrait: a print taped to the sheet. */
+.photo {
+  position: relative;
+  float: right;
+  width: 208px;
+  margin: 4px -6px 14px 34px;
+  padding: 7px 7px 8px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.18),
+    0 8px 18px -8px rgb(0 0 0 / var(--print-shade));
+  transform: rotate(2.2deg);
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tape {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  width: 92px;
+  height: 27px;
+  margin-left: -46px;
+  background: rgb(235 226 180 / 0.62);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.08);
+  transform: rotate(-3.5deg);
+  clip-path: polygon(0 12%, 3% 0, 6% 14%, 9% 2%, 12% 12%, 100% 4%, 97% 22%, 100% 40%, 97% 58%, 100% 78%, 97% 100%, 3% 96%, 0 82%, 3% 62%, 0 44%, 3% 28%);
+}
+
+/* A paper's figure: a small print laid on the sheet, never quite straight. */
+.fig {
+  align-self: start;
+  margin-top: 4px;
+  padding: 5px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--print-edge),
+    0 6px 12px -8px rgb(0 0 0 / var(--print-shade));
+}
+
+.fig img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+/* No figure yet: a blank print with the venue pencilled on it. The print is white in the dark too,
+   so its ink is the daytime blue. */
+.fig.blank {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10.6;
+  font-size: 30px;
+  color: #2a3d9a;
+  text-align: center;
+}
+
+/* ---------- The one moment of motion: the page being marked ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro h1 .underline {
+    animation: draw 0.7s cubic-bezier(0.4, 0, 0.3, 1) 0.15s both;
+  }
+
+  .intro mark {
+    animation: sweep 0.5s cubic-bezier(0.3, 0.6, 0.3, 1) 0.8s both;
+  }
+
+  .intro mark ~ mark {
+    animation-delay: 1.25s;
+  }
+}
+
+/* The pen moves left to right. */
+@keyframes draw {
+  from {
+    clip-path: inset(-12px 100% -12px -12px);
+  }
+
+  to {
+    clip-path: inset(-12px -12px -12px -12px);
+  }
+}
+
+/* So does the highlighter. */
+@keyframes sweep {
+  from {
+    background-size: 0% 100%;
+  }
+
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+/* ---------- Tablets: the margin stays, the portrait gives the text more room ---------- */
+
+@media (max-width: 900px) {
+  .photo {
+    width: 168px;
+    margin-left: 26px;
+  }
+}
+
+/* ---------- Small screens: the margin folds away ---------- */
+
+@media (max-width: 760px) {
+  .sheet {
+    padding: 22px 18px 56px 36px;
+  }
+
+  /* The rule stays, as a thin line at the left edge. */
+  .sheet::before {
+    left: 18px;
+  }
+
+  .row {
+    display: block;
+  }
+
+  .margin {
+    text-align: left;
+  }
+
+  /* The contents become a row at the top, sized to fit one line on a phone. */
+  .contents {
+    position: static;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 6px clamp(12px, 4vw, 18px);
+    width: auto;
+    margin-bottom: 26px;
+    padding-top: 0;
+    font-size: clamp(26px, 7.6vw, 31px);
+    transform: rotate(-1deg);
+    transform-origin: left top;
+  }
+
+  .lead {
+    min-height: 0;
+  }
+
+  .photo {
+    width: clamp(84px, 26vw, 132px);
+    margin: 2px -2px 10px 14px;
+    padding: 5px 5px 6px;
+  }
+
+  .tape {
+    width: 64px;
+    height: 21px;
+    margin-left: -32px;
+  }
+
+  /* A date sits above its entry. */
+  .date {
+    padding-top: 10px;
+    margin-bottom: -3px;
+    font-size: 29px;
+  }
+
+  .updated {
+    margin-top: 44px;
+    font-size: 28px;
+  }
+}

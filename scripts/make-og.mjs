@@ -18,14 +18,11 @@ const out = argValue('--out', 'public/og.jpg');
 
 const browser = await chromium.launch();
 try {
+  // Light scheme (the white sheet), and no motion: the pen underline and the highlighter are already drawn.
   const context = await browser.newContext({
     viewport: { width: 1200, height: 630 },
     colorScheme: 'light',
     reducedMotion: 'reduce',
-  });
-  // The theme toggle's stored choice wins over the OS setting, so pin it to light.
-  await context.addInitScript(() => {
-    localStorage.setItem('theme-storage', JSON.stringify({ state: { theme: 'light' }, version: 0 }));
   });
   const page = await context.newPage();
   const response = await page.goto(`${base}/`, { waitUntil: 'networkidle' });
@@ -33,6 +30,9 @@ try {
     throw new Error(`could not load ${base}/ (is the site being served?)`);
   }
   await page.evaluate(() => document.fonts.ready);
+  // Only the intro belongs in the preview: without this the crop cuts through the next heading
+  // and leaves stray pen strokes along the bottom edge.
+  await page.addStyleTag({ content: 'main > section { visibility: hidden !important; }' });
   await page.screenshot({ path: out, type: 'jpeg', quality: 85, clip: { x: 0, y: 0, width: 1200, height: 630 } });
   console.log(`make-og: wrote ${out}`);
 } finally {

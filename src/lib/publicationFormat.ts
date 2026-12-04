@@ -5,7 +5,15 @@ export interface PaperLink {
   href: string;
 }
 
-/** Short venue label for badges: "CVPR 2025"; without an abbr, the venue's name and year, or just the year. */
+/** How each link reads in a line of print: "paper, arXiv, code, project page". */
+export const LINK_TEXT: Record<PaperLink['label'], string> = {
+  Paper: 'paper',
+  arXiv: 'arXiv',
+  Code: 'code',
+  Project: 'project page',
+};
+
+/** Short venue label: "CVPR 2025"; without an abbr, the venue's name and year, or just the year. */
 export function venueShort(pub: Publication): string {
   const name = pub.abbr ?? pub.journal ?? pub.conference;
   return name ? `${name} ${pub.year}` : String(pub.year);
@@ -19,6 +27,13 @@ export function venueFull(pub: Publication): string {
   const pages = pub.pages ? pub.pages.replace(/--/g, '–') : '';
   const location = volume && pages ? `${volume}:${pages}` : volume || pages;
   return [name, location].filter(Boolean).join(' ');
+}
+
+/** "European Conference on Computer Vision (ECCV), 2024"; the year is not repeated when the venue names it. */
+export function venueWithYear(pub: Publication): string {
+  const venue = venueFull(pub);
+  if (!venue) return String(pub.year);
+  return venue.includes(String(pub.year)) ? venue : `${venue}, ${pub.year}`;
 }
 
 /** Links in a fixed order (Paper, arXiv, Code, Project); missing and repeated hrefs are dropped. */
@@ -66,6 +81,26 @@ export function isFirstAuthor(pub: Publication): boolean {
   const owner = pub.authors.findIndex((author) => author.isHighlighted);
   if (owner === 0) return true;
   return owner > 0 && pub.authors.slice(0, owner + 1).every((author) => author.isEqualContribution);
+}
+
+/** Consecutive papers grouped by whether the owner is first author, in the order given; no paper is dropped. */
+export function firstAuthorRuns(pubs: Publication[]): Array<{ firstAuthor: boolean; items: Publication[] }> {
+  const runs: Array<{ firstAuthor: boolean; items: Publication[] }> = [];
+  for (const pub of pubs) {
+    const firstAuthor = isFirstAuthor(pub);
+    const current = runs[runs.length - 1];
+    if (current && current.firstAuthor === firstAuthor) {
+      current.items.push(pub);
+    } else {
+      runs.push({ firstAuthor, items: [pub] });
+    }
+  }
+  return runs;
+}
+
+/** Where a paper's title links to: its project page, else the first of its links (paper, arXiv, code). */
+export function primaryLink(pub: Publication): string | undefined {
+  return pub.projectUrl || paperLinks(pub)[0]?.href;
 }
 
 /** The owner's first-author papers first, then the rest; each group newest first, keeping file order within a year. */

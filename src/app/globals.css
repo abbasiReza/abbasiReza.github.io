@@ -1,312 +1,358 @@
-@import "tailwindcss";
-
-/* Dark mode uses the class strategy (set before paint by the inline script in layout.tsx). */
-@variant dark (&:where(.dark, .dark *));
-
 /*
- * Editorial palette (spec: plan/2026-12-01-site-redesign.md).
- * PRISM's token names are kept so components that are not rewritten inherit the palette.
- * The neutral ramp runs paper → ink; in .dark it inverts for 50–700, while 800/900 stay
- * dark because PRISM components use them as dark-mode surfaces.
+ * Pen on paper (plan/2026-12-04-pen-on-paper.md).
+ *
+ * Print       the content: STIX Two Text, black on white.
+ * Pen         navigation, headings, dates, notes and strokes: .hand and .pen, in ink blue.
+ * Highlighter <mark> and link hover.
+ * Paper       the sheet, its red margin rule, photos and figures as prints.
+ *
+ * Five stylesheets, loaded in this order by layout.tsx:
+ *   globals.css   the colours, the print, the highlighter, the pen
+ *   sheet.css     the sheet of paper, its margin, the prints on it
+ *   pages.css     the homepage and a paper entry
+ *   subpages.css  Publications, Projects, CV, page not found
+ *   print.css     the CV on real paper and in the PDF
  */
-:root,
-.light {
-  --background: #f7f4ee;
-  --foreground: #17160f;
 
-  --primary: #17160f;
-  --primary-light: #3f3d37;
-  --primary-dark: #000000;
+:root {
+  color-scheme: light dark;
+  --paper: #ffffff;
+  --text: #161616;
+  --dim: #55534f;
+  --ink: #2a3d9a;
+  --rule: #efb1ad;
+  /* the highlighter, as "r g b", with the strength of its edges and of its middle */
+  --hl: 255 232 70;
+  --hl-edge: 0.95;
+  --hl-mid: 0.5;
+  /* a photographic print lying on the sheet */
+  --print-edge: #e4e2dc;
+  --print-shade: 0.3;
 
-  /* EPFL Groseille: 6.6:1 on white, AA for body text. */
-  --accent: #b51f1f;
-  --accent-light: #d0443a;
-  --accent-dark: #8e1717;
-  /* EPFL Rouge, reserved for large marks only. */
-  --rouge: #ff0000;
-
-  --muted: #5e5b53;
-  --rule: #e3ded3;
-  --card: #fffdf8;
-
-  --neutral-50: #fbf9f5;
-  --neutral-100: #f1ede4;
-  --neutral-200: #e3ded3;
-  --neutral-300: #cfc8ba;
-  --neutral-400: #a39c8e;
-  --neutral-500: #716b60;
-  --neutral-600: #5e5b53;
-  --neutral-700: #3f3d37;
-  --neutral-800: #2a2924;
-  --neutral-900: #17160f;
-
-  --success: #2f7d4f;
-  --warning: #b7791f;
-  --error: #b51f1f;
-  --info: #2b6cb0;
-
+  --margin: 172px;
+  --gap: 34px;
+  --pad: 28px;
 }
 
-.dark {
-  --background: #111214;
-  --foreground: #eceae4;
-
-  --primary: #eceae4;
-  --primary-light: #d8d5cd;
-  --primary-dark: #ffffff;
-
-  --accent: #ff6b5e;
-  --accent-light: #ff8a7f;
-  --accent-dark: #e5544a;
-
-  --muted: #b3b0a8;
-  --rule: #2a2b30;
-  --card: #17191c;
-
-  --neutral-50: #16171a;
-  --neutral-100: #1c1d21;
-  --neutral-200: #2a2b30;
-  --neutral-300: #3a3b40;
-  --neutral-400: #5c5d62;
-  --neutral-500: #8e8c86;
-  --neutral-600: #b3b0a8;
-  --neutral-700: #d8d5cd;
-  --neutral-800: #1c1d21;
-  --neutral-900: #111214;
-
+/* The same sheet at night. It follows the visitor's system setting; there is no button. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #17181b;
+    --text: #e8e5df;
+    --dim: #a8a49c;
+    --ink: #a9b7ff;
+    --rule: #6d3b3b;
+    --hl: 255 214 64;
+    --hl-edge: 0.36;
+    --hl-mid: 0.2;
+    --print-edge: #3a3b40;
+    --print-shade: 0.6;
+  }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-primary: var(--primary);
-  --color-primary-light: var(--primary-light);
-  --color-primary-dark: var(--primary-dark);
-  --color-accent: var(--accent);
-  --color-accent-light: var(--accent-light);
-  --color-accent-dark: var(--accent-dark);
-  --color-rouge: var(--rouge);
-  --color-muted: var(--muted);
-  --color-rule: var(--rule);
-  --color-card: var(--card);
+/* ---------- Reset ---------- */
 
-  --color-neutral-50: var(--neutral-50);
-  --color-neutral-100: var(--neutral-100);
-  --color-neutral-200: var(--neutral-200);
-  --color-neutral-300: var(--neutral-300);
-  --color-neutral-400: var(--neutral-400);
-  --color-neutral-500: var(--neutral-500);
-  --color-neutral-600: var(--neutral-600);
-  --color-neutral-700: var(--neutral-700);
-  --color-neutral-800: var(--neutral-800);
-  --color-neutral-900: var(--neutral-900);
-
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-error: var(--error);
-  --color-info: var(--info);
-
-
-  /* Font families come from next/font variables set on <html> in layout.tsx. */
-  --font-sans: var(--font-source-sans-3), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-source-serif-4), Georgia, "Times New Roman", serif;
-  --font-mono: var(--font-ibm-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
-/* ---------- Base ---------- */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
-/* In @layer base so Tailwind utilities (font-mono on a heading, underline offsets) can override. */
-@layer base {
+body,
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+figure,
+pre {
+  margin: 0;
+}
 
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------- Print: the typeset content ---------- */
+
+body {
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-print), 'Times New Roman', Times, serif;
+  font-size: 18.5px;
+  line-height: 1.58;
+  /* A long unbroken word (a pasted address) wraps instead of pushing the page sideways. */
+  overflow-wrap: break-word;
+}
+
+strong,
+b {
+  font-weight: 700;
+}
+
+/* A link is printed text that the pen underlined. */
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: 1.4px;
+  text-underline-offset: 3.5px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: rgb(var(--hl) / 0.55);
+}
+
+h1 {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 50px;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+.small {
+  font-size: 16.5px;
+  color: var(--dim);
+}
+
+/* \textsc{…} in a paper title. */
+.smallcaps {
+  font-variant-caps: small-caps;
+}
+
+/* Lists in Markdown from content/: dashes for bullets, numbers for numbered lists. */
+.prose ul,
+.bio ul,
+.cv-body ul,
+.prose ol,
+.bio ol,
+.cv-body > ol {
+  margin-top: 8px;
+}
+
+.prose ul li,
+.bio ul li,
+.cv-body ul li {
+  position: relative;
+  margin: 5px 0;
+  padding-left: 1.3em;
+}
+
+.prose ul li::before,
+.bio ul li::before,
+.cv-body ul li::before {
+  content: '–';
+  position: absolute;
+  left: 0;
+  color: var(--dim);
+}
+
+.prose ol,
+.bio ol,
+.cv-body > ol {
+  padding-left: 1.4em;
+  list-style: decimal;
+}
+
+.prose ol li,
+.bio ol li,
+.cv-body > ol li {
+  margin: 5px 0;
+}
+
+/* For screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Highlighter ---------- */
+
+mark,
+a:hover,
+.linklike:hover {
+  background-image: linear-gradient(
+    100deg,
+    rgb(var(--hl) / 0) 0.6%,
+    rgb(var(--hl) / var(--hl-edge)) 2.4%,
+    rgb(var(--hl) / var(--hl-mid)) 46%,
+    rgb(var(--hl) / var(--hl-edge)) 97%,
+    rgb(var(--hl) / 0) 99.4%
+  );
+  border-radius: 0.9em 0.3em 0.8em 0.35em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+mark {
+  margin: 0 -0.3em;
+  padding: 0.06em 0.3em;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  color: inherit;
+}
+
+/* A button that reads as a link in a line of print ("bibtex", "Earlier news"). */
+.linklike {
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: 1.4px;
+  text-underline-offset: 3.5px;
+}
+
+/* ---------- Pen ---------- */
+
+/* Anything written by hand. */
+.hand {
+  font-family: var(--font-hand), 'Bradley Hand', 'Segoe Print', cursive;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--ink);
+}
+
+/* A stroke drawn by hand (src/components/pen/Marks.tsx). */
+.stroke {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pen {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#pen-wobble);
+  opacity: 0.92;
+}
+
+/* Under a title. */
+.underline {
+  position: absolute;
+  bottom: -12px;
+  left: -4px;
+  width: calc(100% + 18px);
+  height: 16px;
+}
+
+/* Around a word. */
+.circle {
+  position: absolute;
+  top: -5px;
+  left: -13px;
+  width: calc(100% + 26px);
+  height: calc(100% + 12px);
+}
+
+/* After a handwritten link. */
+.arrow {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.5em;
+  margin-left: 0.22em;
+  vertical-align: 0.02em;
+}
+
+.arrow .pen {
+  stroke-width: 2.1;
+}
+
+/* Handwritten section headings. */
+h2.hand {
+  margin: 54px 0 12px;
+  font-size: 54px;
+  transform: rotate(-1.2deg);
+  transform-origin: left bottom;
+}
+
+/* A heading with a handwritten link beside it ("all papers"). */
+.heading-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 24px;
+  margin: 54px 0 12px;
+  transform: rotate(-1.2deg);
+  transform-origin: left bottom;
+}
+
+.heading-line h2.hand {
+  margin: 0;
+  transform: none;
+}
+
+/* A handwritten link beside a heading or a title. */
+.side {
+  font-size: 33px;
+  white-space: nowrap;
+  text-decoration-thickness: 1.6px;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 760px) {
   body {
-    background-color: var(--background);
-    color: var(--foreground);
-    font-family: var(--font-source-sans-3), ui-sans-serif, system-ui, sans-serif;
-    font-size: 1.0625rem; /* 17px */
-    line-height: 1.6;
-    font-weight: 400;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
+    font-size: 17.5px;
   }
 
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-family: var(--font-source-serif-4), Georgia, "Times New Roman", serif;
-    font-optical-sizing: auto;
-    letter-spacing: -0.012em;
-    text-wrap: balance;
+  /* Sized to the screen, so the name still fits beside the portrait down to 320 px. */
+  h1 {
+    font-size: clamp(29px, 9.6vw, 40px);
   }
 
-  a {
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1px;
+  h2.hand,
+  .heading-line {
+    margin-top: 44px;
   }
 
-  ::selection {
-    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  h2.hand {
+    font-size: 47px;
   }
 
-  :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-}
-
-/* Typography utilities */
-.text-balance {
-  text-wrap: balance;
-}
-
-.text-pretty {
-  text-wrap: pretty;
-}
-
-/* Card surface */
-.card-bg {
-  background-color: var(--card);
-}
-
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--background);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--neutral-300);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--neutral-400);
-}
-
-/* ---------- Motion ---------- */
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto !important;
+  .heading-line h2.hand {
+    margin-top: 0;
   }
 
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    animation-delay: 0ms !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* ---------- Print ---------- */
-
-/* The CV page doubles as the printable CV (and the generated PDF). */
-@media print {
-  @page {
-    size: A4;
-    margin: 15mm;
-  }
-
-  nav,
-  footer,
-  [data-print-hide] {
-    display: none !important;
-  }
-
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
-    font-size: 10.5pt;
-  }
-
-  main * {
-    color: #000000 !important;
-  }
-
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-family: var(--font-source-serif-4), Georgia, "Times New Roman", serif !important;
-    break-after: avoid;
-  }
-
-  .text-page header {
-    margin-bottom: 0.75rem;
-    padding-bottom: 0.5rem;
-  }
-
-  .text-page header h1 {
-    font-size: 22pt;
-  }
-
-  /* Use the full A4 width instead of the on-screen reading measure. */
-  .text-page > div {
-    max-width: none;
-  }
-
-  .text-page h2 {
-    margin-top: 0.85rem;
-    margin-bottom: 0.4rem;
-    padding-top: 0.4rem;
-    font-size: 13pt;
-    font-weight: 600;
-    letter-spacing: 0;
-    text-transform: none;
-  }
-
-  .text-page h2 > span {
-    display: none;
-  }
-
-  .text-page h3 {
-    margin-top: 0.45rem;
-    font-size: 11pt;
-    text-wrap: wrap;
-  }
-
-  .text-page p,
-  .text-page li {
-    font-size: 10pt;
-    line-height: 1.45;
-  }
-
-  a {
-    text-decoration: none !important;
-  }
-
-  li {
-    break-inside: avoid;
-  }
-
-  /* The CV's publication list: tighter than on screen, with small link labels. */
-  .text-page [data-cv-publications] section {
-    margin-top: 0.55rem;
-  }
-
-  .text-page [data-cv-publications] ol {
-    margin-top: 0.3rem;
-  }
-
-  .text-page [data-cv-publications] ol > :not(:last-child) {
-    margin-block-end: 0.35rem;
-  }
-
-  /* The "* Equal contribution" footnote under the list. */
-  .text-page [data-cv-publications] > p {
-    margin-top: 0.4rem;
-  }
-
-  .text-page .cv-links {
-    font-size: 8pt;
+  .side {
+    font-size: 30px;
   }
 }

@@ -1,6 +1,5 @@
-import ReactMarkdown from 'react-markdown';
-import SectionHeader from '@/components/home/SectionHeader';
-import MarkdownLink from '@/components/ui/MarkdownLink';
+import { Row } from '@/components/layout/Row';
+import { Markdown } from '@/components/ui/Markdown';
 import { formatNewsDate } from '@/lib/format';
 import type { NewsItem } from '@/lib/validateContent';
 
@@ -9,24 +8,28 @@ export type { NewsItem };
 interface NewsProps {
   items: NewsItem[];
   title?: string;
-  /** How many items show before the "Earlier news" disclosure. */
+  /** How many items show before "Earlier news". */
   limit?: number;
 }
 
-function NewsList({ items }: { items: NewsItem[] }) {
+/** One item: its date in the margin in handwriting, the news itself in print. */
+function NewsRows({ items }: { items: NewsItem[] }) {
   return (
-    <ol className="divide-y divide-rule">
+    <ol>
       {items.map((item, index) => (
-        <li key={`${item.date}-${index}`} className="grid gap-1 py-3.5 sm:grid-cols-[104px_minmax(0,1fr)] sm:gap-6">
-          <time dateTime={item.date} className="pt-0.5 font-mono text-[0.8125rem] text-muted">
-            {formatNewsDate(item.date)}
-          </time>
-          <div className="text-neutral-700">
-            <ReactMarkdown components={{ p: ({ children }) => <p>{children}</p>, a: MarkdownLink }}>
-              {item.content}
-            </ReactMarkdown>
+        <Row
+          as="li"
+          key={`${item.date}-${index}`}
+          margin={
+            <time className="hand date" dateTime={item.date}>
+              {formatNewsDate(item.date)}
+            </time>
+          }
+        >
+          <div className="entry">
+            <Markdown inline>{item.content}</Markdown>
           </div>
-        </li>
+        </Row>
       ))}
     </ol>
   );
@@ -38,16 +41,21 @@ export default function News({ items, title = 'News', limit = 5 }: NewsProps) {
 
   return (
     <section aria-labelledby="news">
-      <SectionHeader id="news" title={title} />
-      <NewsList items={recent} />
+      <Row>
+        <h2 id="news" className="hand">
+          {title}
+        </h2>
+      </Row>
+      <NewsRows items={recent} />
       {earlier.length > 0 && (
-        <details className="mt-4">
-          <summary className="cursor-pointer font-mono text-[0.75rem] uppercase tracking-[0.12em] text-muted transition-colors hover:text-accent">
-            Earlier news ({earlier.length})
+        <details className="earlier">
+          <summary className="row">
+            <span className="margin" />
+            <span className="body entry small">
+              <span className="linklike">Earlier news ({earlier.length})</span>
+            </span>
           </summary>
-          <div className="mt-2">
-            <NewsList items={earlier} />
-          </div>
+          <NewsRows items={earlier} />
         </details>
       )}
     </section>

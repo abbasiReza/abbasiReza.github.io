@@ -1,0 +1,200 @@
+/* The homepage, and a paper entry (used on the homepage and on the Publications page). */
+
+/* ---------- Homepage: the intro ---------- */
+
+.role {
+  margin-bottom: 16px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.intro .tagline,
+.intro .bio p {
+  margin-bottom: 12px;
+}
+
+/* Email · CV · Google Scholar · … */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+/* The dot follows its link, so a wrapped line never starts with one. */
+.links li:not(:last-child)::after {
+  content: '·';
+  padding: 0 7px;
+  color: var(--dim);
+  opacity: 0.6;
+}
+
+/* ---------- A paper ---------- */
+
+.paper {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 24px;
+  padding: 15px 0;
+}
+
+/* In a plain list (the Publications page) a paper has no figure. */
+.paper.plain {
+  display: block;
+  padding: 11px 0;
+}
+
+.paper:nth-of-type(odd) .fig {
+  transform: rotate(-1.1deg);
+}
+
+.paper:nth-of-type(even) .fig {
+  transform: rotate(0.8deg);
+}
+
+.paper h3 {
+  margin-bottom: 3px;
+  font-size: 19.5px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.paper h3 a {
+  text-decoration: none;
+}
+
+.paper p,
+.paper .venue {
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+
+.paper .venue {
+  margin-top: 3px;
+}
+
+.paper .takeaway {
+  margin-top: 6px;
+  color: var(--dim);
+}
+
+/* The site owner in an author list. */
+.me {
+  font-weight: 700;
+}
+
+/* " · arXiv, project page, bibtex" after the venue. The dot sits between non-breaking spaces, so
+   a line never starts with it: it wraps together with the word before it. */
+.sep {
+  padding: 0 0.28em;
+}
+
+/* The entry itself, shown where the browser will not copy it. */
+.bibtex {
+  margin-top: 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-left: 2px solid var(--rule);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* An award, written after the venue and circled. Inline and without line height, so it neither
+   breaks away from the venue nor pushes its line apart. */
+.award {
+  position: relative;
+  margin: 0 8px 0 11px;
+  font-size: 30px;
+  line-height: 0;
+  white-space: nowrap;
+}
+
+.award .circle {
+  top: -4px;
+  left: -11px;
+  width: calc(100% + 22px);
+  height: calc(100% + 9px);
+}
+
+/* "first author" and the brace that gathers its papers. */
+.brace {
+  position: absolute;
+  top: 18px;
+  right: -6px;
+  width: 20px;
+  height: calc(100% - 32px);
+}
+
+.note {
+  position: absolute;
+  top: 50%;
+  right: 22px;
+  font-size: 34px;
+  white-space: nowrap;
+  transform: translateY(-50%) rotate(-5deg);
+}
+
+/* "* Equal contribution" */
+.legend {
+  margin-top: 6px;
+}
+
+/* ---------- News ---------- */
+
+/* "Earlier news (3)": its rows line up with the ones above. */
+.earlier summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.earlier summary::-webkit-details-marker {
+  display: none;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 760px) {
+  .role {
+    font-size: 18.5px;
+  }
+
+  .paper {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 16px 0;
+  }
+
+  .fig {
+    max-width: 290px;
+  }
+
+  /* No margin to write in: "first author" sits above its papers, and the brace runs down their
+     left side, between the margin rule and the print, so it is clear where they end. */
+  .led {
+    position: relative;
+  }
+
+  .led > .margin {
+    position: static;
+  }
+
+  .brace {
+    top: 50px;
+    right: auto;
+    left: -16px;
+    width: 13px;
+    height: calc(100% - 62px);
+  }
+
+  .note {
+    position: static;
+    display: inline-block;
+    margin: 8px 0 -6px;
+    font-size: 31px;
+    transform: rotate(-2deg);
+  }
+
+  .award {
+    font-size: 28px;
+  }
+}

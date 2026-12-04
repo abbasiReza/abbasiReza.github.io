@@ -2,10 +2,13 @@ import { describe, it, expect } from 'vitest';
 import type { Publication } from '@/types/publication';
 import {
   firstAuthorFirst,
+  firstAuthorRuns,
   groupByYear,
   hasEqualContribution,
   isFirstAuthor,
   paperLinks,
+  primaryLink,
+  venueWithYear,
   venueFull,
   venueShort,
 } from '@/lib/publicationFormat';
@@ -110,5 +113,72 @@ describe('firstAuthorFirst', () => {
     ];
     expect(firstAuthorFirst(input).map((item) => item.id)).toEqual(['cvpr25', 'eccv24', 'tmlr25', 'ecai24']);
     expect(input.map((item) => item.id)).toEqual(['cvpr25', 'tmlr25', 'ecai24', 'eccv24']);
+  });
+});
+
+describe('firstAuthorRuns', () => {
+  const me = { name: 'Reza Abbasi', isHighlighted: true };
+  const other = { name: 'A' };
+  const first = (id: string) => pub({ id, authors: [me, other] });
+  const later = (id: string) => pub({ id, authors: [other, me] });
+  const shape = (pubs: Publication[]) =>
+    firstAuthorRuns(pubs).map((run) => [run.firstAuthor, run.items.map((item) => item.id)]);
+
+  it('returns no runs for no papers', () => {
+    expect(firstAuthorRuns([])).toEqual([]);
+  });
+
+  it('groups consecutive papers by first authorship, keeping their order', () => {
+    expect(shape([first('a'), first('b'), later('c'), later('d')])).toEqual([
+      [true, ['a', 'b']],
+      [false, ['c', 'd']],
+    ]);
+  });
+
+  it('starts a new run each time first authorship changes', () => {
+    expect(shape([later('a'), first('b'), later('c')])).toEqual([
+      [false, ['a']],
+      [true, ['b']],
+      [false, ['c']],
+    ]);
+  });
+
+  it('makes one run when every paper is alike', () => {
+    expect(shape([first('a'), first('b')])).toEqual([[true, ['a', 'b']]]);
+    expect(shape([later('a'), later('b')])).toEqual([[false, ['a', 'b']]]);
+  });
+});
+
+describe('primaryLink', () => {
+  it('prefers the project page', () => {
+    expect(primaryLink(pub({ projectUrl: 'https://p.example', arxivId: '2401.00001', doi: '10.1/x' }))).toBe('https://p.example');
+  });
+
+  it('falls back to the paper, then arXiv, then code', () => {
+    expect(primaryLink(pub({ doi: '10.1/x', arxivId: '2401.00001' }))).toBe('https://doi.org/10.1/x');
+    expect(primaryLink(pub({ arxivId: '2401.00001', code: 'https://c.example' }))).toBe('https://arxiv.org/abs/2401.00001');
+    expect(primaryLink(pub({ code: 'https://c.example' }))).toBe('https://c.example');
+  });
+
+  it('is undefined for a paper without any link', () => {
+    expect(primaryLink(pub({}))).toBeUndefined();
+  });
+});
+
+describe('venueWithYear', () => {
+  it('adds the year after the full venue', () => {
+    expect(venueWithYear(pub({ conference: 'European Conference on Computer Vision (ECCV)', year: 2024 })))
+      .toBe('European Conference on Computer Vision (ECCV), 2024');
+    expect(venueWithYear(pub({ journal: 'Journal of Endodontics', volume: '50', issue: '2', pages: '144--153.e2', year: 2024 })))
+      .toBe('Journal of Endodontics 50(2):144–153.e2, 2024');
+  });
+
+  it('does not repeat a year the venue already names', () => {
+    expect(venueWithYear(pub({ conference: 'ECCV 2024 Workshop on Emergent Visual Abilities (EVAL-FoMo)', year: 2024 })))
+      .toBe('ECCV 2024 Workshop on Emergent Visual Abilities (EVAL-FoMo)');
+  });
+
+  it('falls back to the year alone', () => {
+    expect(venueWithYear(pub({ year: 2026 }))).toBe('2026');
   });
 });

@@ -14,12 +14,7 @@
     "shots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
-    "@headlessui/react": "^2.2.4",
-    "@heroicons/react": "^2.2.0",
-    "clsx": "^2.1.1",
-    "lucide-react": "^0.515.0",
     "next": "15.5.29",
-    "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
@@ -28,20 +23,14 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4",
     "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
-    "lightningcss": "^1",
     "playwright": "^1.65.1",
-    "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.1.2"
-  },
-  "optionalDependencies": {
-    "lightningcss-linux-x64-gnu": "^1"
   },
   "engines": {
     "node": ">=22.0.0"

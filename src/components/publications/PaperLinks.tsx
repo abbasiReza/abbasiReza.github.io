@@ -1,20 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { LINK_TEXT, paperLinks } from '@/lib/publicationFormat';
 import type { Publication } from '@/types/publication';
-import { paperLinks } from '@/lib/publicationFormat';
 
-const linkClass =
-  'underline decoration-neutral-300 underline-offset-[4px] transition-colors hover:text-accent hover:decoration-accent';
-
-/** Paper · arXiv · Code · Project links, plus a button that copies the entry's BibTeX. */
+/**
+ * " · arXiv, project page, bibtex" after a paper's venue. "bibtex" copies the entry; where the
+ * browser refuses the clipboard, it shows the entry under the line instead.
+ */
 export default function PaperLinks({ pub }: { pub: Publication }) {
-  const [canCopy, setCanCopy] = useState(true);
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    setCanCopy(typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function');
-  }, []);
+  const [shown, setShown] = useState(false);
 
   useEffect(() => {
     if (!copied) return;
@@ -28,31 +24,37 @@ export default function PaperLinks({ pub }: { pub: Publication }) {
       await navigator.clipboard.writeText(pub.bibtex);
       setCopied(true);
     } catch {
-      // Clipboard refused (e.g. permissions): show the text instead.
-      setCanCopy(false);
+      // No clipboard (an insecure page, or permission refused): show the text instead.
+      setShown(true);
     }
   };
 
+  const links = paperLinks(pub);
+  if (links.length === 0 && !pub.bibtex) return null;
+
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-muted">
-      {paperLinks(pub).map((link) => (
-        <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-          {link.label}
-        </a>
-      ))}
-      {pub.bibtex &&
-        (canCopy ? (
-          <button type="button" onClick={copyBibtex} className={`${linkClass} uppercase`} aria-live="polite">
-            {copied ? 'Copied' : 'BibTeX'}
-          </button>
-        ) : (
-          <details className="w-full">
-            <summary className={`${linkClass} cursor-pointer`}>BibTeX</summary>
-            <pre className="mt-2 overflow-x-auto rounded-[3px] border border-rule bg-card p-3 text-[0.75rem] normal-case tracking-normal text-foreground">
-              {pub.bibtex}
-            </pre>
-          </details>
+    <>
+      <span className="paper-links">
+        {/* Non-breaking spaces: the dot never starts a line, and the text reads "CVPR 2025 · arXiv" when copied or read aloud. */}
+        <span className="sep">{' · '}</span>
+        {links.map((link, index) => (
+          <Fragment key={link.label}>
+            {index > 0 && ', '}
+            <a href={link.href} target="_blank" rel="noopener noreferrer">
+              {LINK_TEXT[link.label]}
+            </a>
+          </Fragment>
         ))}
-    </div>
+        {pub.bibtex && (
+          <>
+            {links.length > 0 && ', '}
+            <button type="button" className="linklike" onClick={copyBibtex} aria-live="polite">
+              {copied ? 'copied' : 'bibtex'}
+            </button>
+          </>
+        )}
+      </span>
+      {shown && pub.bibtex && <pre className="bibtex">{pub.bibtex}</pre>}
+    </>
   );
 }

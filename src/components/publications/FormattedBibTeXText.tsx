@@ -24,8 +24,9 @@ function renderNodes(nodes: BibTeXInlineNode[], keyPrefix = 'node'): React.React
     }
 
     if (node.type === 'smallCaps') {
+      // \textsc{…} in a BibTeX title; .smallcaps is defined in src/app/globals.css.
       return (
-        <span key={key} className="font-semibold uppercase tracking-[0.08em] text-[0.88em]">
+        <span key={key} className="smallcaps">
           {children}
         </span>
       );
