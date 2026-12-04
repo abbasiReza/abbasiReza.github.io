@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ContentError } from '@/lib/content';
-import { cvPublicationGroups, cvVenueLine, splitAtPublications } from '@/lib/cv';
+import { cvPublicationGroups, splitAtPublications, splitPeriod } from '@/lib/cv';
 import type { Publication, PublicationType } from '@/types/publication';
 
 function pub(id: string, type: PublicationType, year: number, extra: Partial<Publication> = {}): Publication {
@@ -41,20 +41,30 @@ describe('cvPublicationGroups', () => {
   });
 });
 
-describe('cvVenueLine', () => {
-  it('adds the year after the full venue', () => {
-    expect(cvVenueLine(pub('c', 'conference', 2024, { conference: 'European Conference on Computer Vision (ECCV)' })))
-      .toBe('European Conference on Computer Vision (ECCV), 2024');
-    expect(cvVenueLine(pub('j', 'journal', 2024, { journal: 'Journal of Endodontics', volume: '50', issue: '2', pages: '144--153.e2' })))
-      .toBe('Journal of Endodontics 50(2):144–153.e2, 2024');
+describe('splitPeriod', () => {
+  it('takes the period after the last middle dot', () => {
+    expect(splitPeriod('PhD, EPFL · 2026–present')).toEqual({ title: 'PhD, EPFL', period: '2026–present' });
+    expect(splitPeriod('A · B · Jan 2022 – Sep 2024')).toEqual({ title: 'A · B', period: 'Jan 2022 – Sep 2024' });
   });
 
-  it('does not repeat a year the venue already names', () => {
-    expect(cvVenueLine(pub('w', 'workshop', 2024, { conference: 'ECCV 2024 Workshop on Emergent Visual Abilities (EVAL-FoMo)' })))
-      .toBe('ECCV 2024 Workshop on Emergent Visual Abilities (EVAL-FoMo)');
+  it('does not split when the tail names no year', () => {
+    expect(splitPeriod('EPFL · VILAB')).toEqual({ title: 'EPFL · VILAB' });
   });
 
-  it('falls back to the year alone', () => {
-    expect(cvVenueLine(pub('x', 'preprint', 2026))).toBe('2026');
+  it('keeps a heading without a middle dot whole', () => {
+    expect(splitPeriod('Skills')).toEqual({ title: 'Skills' });
+    expect(splitPeriod('')).toEqual({ title: '' });
+  });
+});
+
+describe('splitPeriod with digits that are not a year', () => {
+  it('keeps a course code or a name with a digit in the heading', () => {
+    expect(splitPeriod('Teaching assistant · CS-433')).toEqual({ title: 'Teaching assistant · CS-433' });
+    expect(splitPeriod('Research · 3D vision group')).toEqual({ title: 'Research · 3D vision group' });
+  });
+
+  it('still takes a single year or a year with a season', () => {
+    expect(splitPeriod('Teaching Assistant, EPFL · 2027')).toEqual({ title: 'Teaching Assistant, EPFL', period: '2027' });
+    expect(splitPeriod('Visiting student, MIT · Summer 2028')).toEqual({ title: 'Visiting student, MIT', period: 'Summer 2028' });
   });
 });

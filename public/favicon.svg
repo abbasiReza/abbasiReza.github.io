@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#B51F1F"/><text x="32" y="46" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-weight="700" fill="#FFFFFF">R</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A corner of the sheet: white paper, a stroke of the highlighter, an R in ballpoint. -->
+  <rect width="64" height="64" rx="11" fill="#fff"/>
+  <path d="M9 25 C22 21 43 20 56 22 L55 43 C41 41 22 42 10 45 Z" fill="#ffe846"/>
+  <g fill="none" stroke="#2a3d9a" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22.5 50 C21.5 39 21.5 26 23 14.5"/>
+    <path d="M22.5 16.5 C31 11.5 44 13 43.5 22.5 C43 30.5 32 33 23.5 31.5 C31.5 34.5 39 41.5 45.5 50"/>
+  </g>
+</svg>

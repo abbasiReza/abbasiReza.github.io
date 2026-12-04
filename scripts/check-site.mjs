@@ -34,9 +34,18 @@ function bibEntries(text) {
     }));
 }
 
-/** Plain text of a one-line Markdown string: links keep their text, emphasis marks go. */
+/** A highlighter mark in content: ==these words== (the same pattern as src/lib/highlight.ts). */
+const HIGHLIGHT = /==([^=\s](?:[^=]*[^=\s])?)==/g;
+
+/** Plain text of a one-line Markdown string: links keep their text, emphasis and highlighter marks go. */
 function markdownText(markdown) {
-  return markdown.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+  return markdown
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(HIGHLIGHT, '$1')
+    .replace(/[*_`]/g, '')
+    .replace(/[’‘]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 if (!existsSync(OUT)) {
@@ -148,12 +157,20 @@ for (const needle of [CONTACT_EMAIL, 'reza.abbasi.uni@gmail.com'].filter(Boolean
 // --- Every entry in content/publications.bib is on /publications/, with its award ---
 {
   const html = raw.get('publications/index.html') ?? '';
-  const text = pageText('publications/index.html');
+  pageText('publications/index.html'); // reports the page if it is missing
   check(BIB_ENTRIES.length > 0, 'content/publications.bib: no entries found');
   for (const { key, award } of BIB_ENTRIES) {
-    check(html.includes(`data-pub="${key}"`), `content/publications.bib: entry "${key}" is not shown on /publications/`);
-    if (award) {
-      check(text.includes(award), `content/publications.bib: entry "${key}": its award "${award}" is not shown on /publications/`);
+    const at = html.indexOf(`data-pub="${key}"`);
+    check(at !== -1, `content/publications.bib: entry "${key}" is not shown on /publications/`);
+    if (award && at !== -1) {
+      // Only the award written on this entry counts: "BMC Oral Health" elsewhere on the page is not an "Oral".
+      const next = html.indexOf('data-pub="', at + 1);
+      const entry = html.slice(at, next === -1 ? html.length : next);
+      const awards = [...entry.matchAll(/<span\b[^>]*class="[^"]*\baward\b[^"]*"[^>]*>([\s\S]*?)<\/span>/g)].map(([, inner]) => visibleText(inner).trim());
+      check(
+        awards.includes(visibleText(award).trim()),
+        `content/publications.bib: entry "${key}": its award "${award}" is not shown on its entry on /publications/`,
+      );
     }
   }
 }
@@ -226,6 +243,36 @@ for (const needle of ['Jiale Liu', 'University of Example']) {
   check(!html.includes('data-clip-sky'), 'out/index.html still contains the CLIP sky (Fig. 1)');
   check(!existsSync(join(OUT, 'sky')), 'out/sky/ still ships the CLIP sky photos');
   check(!html.includes('night-band'), 'out/index.html: the old dark sky band is still there');
+}
+
+// --- The pen-on-paper look (plan/2026-12-04-pen-on-paper.md): the parts every page needs ---
+{
+  /** "/cv" and "/cv/" are the same page (Next.js writes the trailing slash itself). */
+  const samePage = (a, b) => a !== undefined && b !== undefined && (a.replace(/\/+$/, '') || '/') === (b.replace(/\/+$/, '') || '/');
+
+  const pages = [...raw].filter(([path]) => path.endsWith('.html'));
+  for (const [path, html] of pages) {
+    check(/<nav[^>]*class="[^"]*\bcontents\b/.test(html), `out/${path} has no handwritten navigation in the margin`);
+    check(html.includes('id="pen-wobble"'), `out/${path} lacks the pen filter, so the pen strokes would not draw`);
+  }
+  // Each page of content/config.toml's navigation marks itself as the current one.
+  for (const item of CONFIG.navigation ?? []) {
+    if (item.type !== 'page') continue;
+    const path = samePage(item.href, '/') ? 'index.html' : `${item.href.replace(/^\/+|\/+$/g, '')}/index.html`;
+    const html = raw.get(path) ?? '';
+    const current = [...html.matchAll(/<a\b[^>]*aria-current="page"[^>]*>/g)].map(([tag]) => tag.match(/href="([^"]*)"/)?.[1]);
+    check(
+      current.length === 1 && samePage(current[0], item.href),
+      `out/${path}: the navigation should circle "${item.title}" (${item.href}) as the current page, found ${JSON.stringify(current)}`,
+    );
+  }
+  // Every ==marked== phrase of the tagline is under the highlighter on the homepage. Both sides are
+  // read the way a visitor sees them (spaces collapsed, quotes straightened).
+  const home = raw.get('index.html') ?? '';
+  const marks = [...home.matchAll(/<mark\b[^>]*>([\s\S]*?)<\/mark>/g)].map(([, inner]) => visibleText(inner).trim());
+  for (const [, phrase] of (ABOUT.hero?.tagline ?? '').matchAll(HIGHLIGHT)) {
+    check(marks.includes(visibleText(phrase).trim()), `content/about.toml: hero.tagline highlights "${phrase}", but the homepage does not`);
+  }
 }
 
 // --- Generated assets: social preview image and the CV PDF (made from the /cv/ page) ---

@@ -1,5 +1,4 @@
 import { ContentError } from '@/lib/content';
-import { venueFull } from '@/lib/publicationFormat';
 import type { Publication, PublicationType } from '@/types/publication';
 
 /** The line in content/cv.md where the full publication list goes: `<!-- publications -->`, optionally with a note. */
@@ -17,6 +16,19 @@ export function splitAtPublications(markdown: string, file: string): { before: s
     );
   }
   return { before: markdown.slice(0, match.index), after: markdown.slice(match.index + match[0].length) };
+}
+
+/**
+ * Splits a CV heading such as "PhD, EPFL · 2026–present" into its title and its period, so the page
+ * can write the period in the margin. The period is what follows the last " · ", and only when it
+ * names a year (1900–2099): "EPFL · VILAB" and "Teaching assistant · CS-433" stay whole.
+ */
+export function splitPeriod(heading: string): { title: string; period?: string } {
+  const at = heading.lastIndexOf(' · ');
+  if (at === -1) return { title: heading };
+  const period = heading.slice(at + 3).trim();
+  if (!/\b(19|20)\d{2}\b/.test(period)) return { title: heading };
+  return { title: heading.slice(0, at).trimEnd(), period };
 }
 
 /** CV sections in order; types without papers are skipped. */
@@ -46,11 +58,4 @@ export function cvPublicationGroups(publications: Publication[]): CvPublicationG
     // filter() copies, so the stable sort never reorders the caller's array
     items: publications.filter((pub) => pub.type === type).sort((a, b) => b.year - a.year),
   })).filter((group) => group.items.length > 0);
-}
-
-/** "European Conference on Computer Vision (ECCV), 2024"; the year is not repeated when the venue names it. */
-export function cvVenueLine(pub: Publication): string {
-  const venue = venueFull(pub);
-  if (!venue) return String(pub.year);
-  return venue.includes(String(pub.year)) ? venue : `${venue}, ${pub.year}`;
 }

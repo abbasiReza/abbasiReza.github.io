@@ -1,9 +1,11 @@
-import type { Metadata } from 'next';
-import { IBM_Plex_Mono, Source_Sans_3, Source_Serif_4 } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import { Reenie_Beanie, STIX_Two_Text } from 'next/font/google';
 import './globals.css';
-import Navigation from '@/components/layout/Navigation';
-import Footer from '@/components/layout/Footer';
-import { ThemeProvider } from '@/components/ui/ThemeProvider';
+import './sheet.css';
+import './pages.css';
+import './subpages.css';
+import './print.css';
+import { PenFilter } from '@/components/pen/Marks';
 import { LocaleProvider } from '@/components/ui/LocaleProvider';
 import { getConfig, getSiteUrl } from '@/lib/config';
 import { getTomlContent } from '@/lib/content';
@@ -11,28 +13,30 @@ import { validateTimeline } from '@/lib/validateContent';
 import { getRuntimeI18nConfig } from '@/lib/i18n/config';
 
 // Fonts are downloaded at build time and served from this site (no runtime requests to Google).
-// Only the headline face is preloaded (it is the largest element above the fold).
-const serif = Source_Serif_4({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-source-serif-4',
-});
-
-const sans = Source_Sans_3({
+// The print: STIX Two Text, the typeface of scientific journals. It sets all content.
+const print = STIX_Two_Text({
   subsets: ['latin'],
   style: ['normal', 'italic'],
   display: 'swap',
-  preload: false,
-  variable: '--font-source-sans-3',
+  variable: '--font-print',
 });
 
-const mono = IBM_Plex_Mono({
+// The pen: a ballpoint scrawl, used only for navigation, headings, dates and notes.
+const hand = Reenie_Beanie({
   subsets: ['latin'],
-  weight: ['400', '500'],
+  weight: '400',
   display: 'swap',
-  preload: false,
-  variable: '--font-ibm-plex-mono',
+  variable: '--font-hand',
 });
+
+// The browser's own chrome follows the sheet: white paper by day, the dark one at night.
+export const viewport: Viewport = {
+  colorScheme: 'light dark',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#17181b' },
+  ],
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = getConfig();
@@ -155,54 +159,26 @@ export default function RootLayout({
 }>) {
   const config = getConfig();
   const runtimeI18n = getRuntimeI18nConfig(config.i18n);
-  // Stamped at build time, so the footer always shows when the live site was last deployed.
-  const lastUpdated = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
-    <html
-      lang={runtimeI18n.defaultLocale}
-      className={`${serif.variable} ${sans.variable} ${mono.variable} scroll-smooth`}
-      suppressHydrationWarning
-    >
+    <html lang={runtimeI18n.defaultLocale} className={`${print.variable} ${hand.variable}`} suppressHydrationWarning>
       <head>
         <link rel="icon" href={config.site.favicon} type="image/svg+xml" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: buildPersonJsonLd() }} />
         <script
           dangerouslySetInnerHTML={{
-            __html: `
-              try {
-                const theme = localStorage.getItem('theme-storage');
-                const parsed = theme ? JSON.parse(theme) : null;
-                const setting = parsed?.state?.theme || 'system';
-                const prefersDark = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                const effective = setting === 'dark' ? 'dark' : (setting === 'light' ? 'light' : (prefersDark ? 'dark' : 'light'));
-                var root = document.documentElement;
-                root.classList.add(effective);
-                root.setAttribute('data-theme', effective);
-              } catch (e) {
-                var root = document.documentElement;
-                root.classList.add('light');
-                root.setAttribute('data-theme', 'light');
-              }
-            `,
-          }}
-        />
-        <script
-          dangerouslySetInnerHTML={{
             __html: buildLocaleBootstrapScript(runtimeI18n),
           }}
         />
+        {/* Without JavaScript the publications filter and "find" line cannot work, so they are not shown. */}
+        <noscript>
+          <style>{'.tools{display:none}'}</style>
+        </noscript>
       </head>
-      <body className="font-sans antialiased">
-        <ThemeProvider>
-          <LocaleProvider config={runtimeI18n}>
-            <Navigation items={config.navigation} siteTitle={config.site.title} />
-            <main className="min-h-[70vh]">
-              {children}
-            </main>
-            <Footer lastUpdated={lastUpdated} ownerName={config.author.name} />
-          </LocaleProvider>
-        </ThemeProvider>
+      <body>
+        {/* Each page draws its own sheet (src/components/layout/Sheet.tsx): the margin navigation knows which page it is on. */}
+        <PenFilter />
+        <LocaleProvider config={runtimeI18n}>{children}</LocaleProvider>
       </body>
     </html>
   );

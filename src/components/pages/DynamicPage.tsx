@@ -1,32 +1,32 @@
+import { PageTitle, Sheet } from '@/components/layout/Sheet';
+import CvPage from '@/components/pages/CvPage';
+import ProjectsPage from '@/components/pages/ProjectsPage';
 import PublicationsList from '@/components/publications/PublicationsList';
-import TextPage from '@/components/pages/TextPage';
-import CardPage from '@/components/pages/CardPage';
-import { Publication } from '@/types/publication';
-import {
-  PublicationPageConfig,
-  TextPageConfig,
-  CardPageConfig,
-} from '@/types/page';
+import type { CardPageConfig, PublicationPageConfig, TextPageConfig } from '@/types/page';
+import type { Publication } from '@/types/publication';
 
 export type DynamicPageLocaleData =
   | { type: 'publication'; config: PublicationPageConfig; publications: Publication[] }
   | { type: 'text'; config: TextPageConfig; content: string; publications?: Publication[] }
   | { type: 'card'; config: CardPageConfig };
 
-/** Publications, CV and Projects pages, rendered on the server (the publications list hydrates for search). */
-export default function DynamicPage({ data: pageData }: { data: DynamicPageLocaleData }) {
+interface DynamicPageProps {
+  data: DynamicPageLocaleData;
+  /** The page's own address, e.g. "/publications/": the margin navigation circles it. */
+  current: string;
+}
 
-  return (
-    <div className="mx-auto max-w-[1040px] px-4 py-12 sm:px-6 md:py-16">
-      {pageData.type === 'publication' && (
-        <PublicationsList config={pageData.config} publications={pageData.publications} />
-      )}
-      {pageData.type === 'text' && (
-        <TextPage config={pageData.config} content={pageData.content} publications={pageData.publications} />
-      )}
-      {pageData.type === 'card' && (
-        <CardPage config={pageData.config} />
-      )}
-    </div>
-  );
+/** Publications, CV and Projects pages, rendered on the server (the publications list hydrates for its filter). */
+export default function DynamicPage({ data, current }: DynamicPageProps) {
+  if (data.type === 'publication') {
+    return (
+      <Sheet current={current} lead={<PageTitle title={data.config.title} description={data.config.description} />}>
+        <PublicationsList publications={data.publications} />
+      </Sheet>
+    );
+  }
+  if (data.type === 'text') {
+    return <CvPage config={data.config} content={data.content} publications={data.publications} current={current} />;
+  }
+  return <ProjectsPage config={data.config} current={current} />;
 }

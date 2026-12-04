@@ -1,0 +1,243 @@
+/* Publications, Projects, the CV and "page not found". */
+
+/* ---------- The title of a subpage ---------- */
+
+/* Whose site this is: a small printed link home, above the title. */
+.running {
+  margin-bottom: 8px;
+  font-size: 16.5px;
+  font-style: italic;
+}
+
+.title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 34px;
+}
+
+.standfirst {
+  max-width: 34em;
+  margin-top: 4px;
+  color: var(--dim);
+}
+
+/* ---------- Publications ---------- */
+
+/* The kinds of paper, written in a row; the chosen one is circled. */
+.tools {
+  margin: 30px 0 4px;
+  font-size: 33px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 30px;
+  text-transform: lowercase;
+}
+
+.filters button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1;
+  color: var(--ink);
+  text-transform: inherit;
+}
+
+.filters button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1.6px;
+  text-underline-offset: 4px;
+}
+
+.filters small {
+  font-size: 0.72em;
+}
+
+/* "find:" and a line to write on. What the visitor types is in the pen's hand too. */
+.find {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.find input {
+  width: min(300px, 100%);
+  min-width: 0;
+  padding: 0 4px 1px;
+  border: 0;
+  border-bottom: 1.6px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  font-family: inherit;
+  line-height: 1.1;
+  color: var(--ink);
+  appearance: none;
+}
+
+/* Focus: the line is gone over a second time. A shadow, so nothing below it moves. */
+.find input:focus-visible {
+  outline: none;
+  box-shadow: 0 2.6px 0 var(--ink);
+}
+
+.find input::-webkit-search-cancel-button,
+.find input::-webkit-search-decoration {
+  appearance: none;
+}
+
+.year-group {
+  margin-top: 20px;
+}
+
+/* The year, written in the margin beside its papers. */
+h2.hand.year {
+  margin: 0;
+  padding-top: 7px;
+  font-size: 46px;
+  transform: rotate(-3deg);
+  transform-origin: right center;
+}
+
+/* ---------- Projects ---------- */
+
+.project {
+  margin-top: 26px;
+}
+
+/* What kind of project it is: the note in the margin. */
+.label {
+  display: block;
+  padding-top: 2px;
+  font-size: 30px;
+  line-height: 0.95;
+  text-wrap: balance;
+  transform: rotate(-2deg);
+  transform-origin: right top;
+}
+
+.project h2 {
+  margin-bottom: 4px;
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.project .tags {
+  margin-top: 6px;
+  font-size: 16.5px;
+  font-style: italic;
+  color: var(--dim);
+}
+
+.fig.wide {
+  max-width: 420px;
+  margin-bottom: 14px;
+  transform: rotate(-0.7deg);
+}
+
+.prose p + p {
+  margin-top: 12px;
+}
+
+/* ---------- CV ---------- */
+
+.cv-body > p:first-child {
+  margin-top: 24px;
+}
+
+.cv-body p {
+  margin-top: 3px;
+}
+
+.cv-body h3 {
+  position: relative;
+  margin-top: 18px;
+  font-size: 19.5px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+/* The period of an entry, written in the margin beside its heading. */
+.when {
+  position: absolute;
+  top: -1px;
+  right: calc(100% + var(--gap));
+  width: var(--margin);
+  font-size: 29px;
+  line-height: 0.95;
+  text-align: right;
+  text-wrap: balance;
+}
+
+/* The CV's publication list: one group per kind of paper. (Its other lists are styled in globals.css.) */
+.cv-pubs h3 {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.cv-pubs li {
+  margin-top: 12px;
+}
+
+.cv-pubs p {
+  margin-top: 0;
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+
+.cv-pubs .cv-pub-title {
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.cv-pubs .legend {
+  margin-top: 12px;
+}
+
+/* ---------- Page not found ---------- */
+
+.lost {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 76px;
+  transform: rotate(-4deg);
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 760px) {
+  .tools {
+    font-size: 31px;
+  }
+
+  h2.hand.year {
+    padding-top: 0;
+    transform-origin: left center;
+  }
+
+  .label {
+    transform-origin: left top;
+  }
+
+  /* The period sits under its heading. */
+  .when {
+    position: static;
+    display: block;
+    width: auto;
+    margin-top: 3px;
+    text-align: left;
+  }
+
+  .lost {
+    font-size: 64px;
+  }
+}

@@ -31,7 +31,7 @@ try {
   await page.emulateMedia({ media: 'print', colorScheme: 'light' });
   if (email) {
     await page.evaluate((address) => {
-      const header = document.querySelector('.text-page p');
+      const header = document.querySelector('.cv-body p');
       if (!header) throw new Error('make-cv-pdf: the CV header paragraph was not found');
       const link = document.createElement('a');
       link.href = `mailto:${address}`;

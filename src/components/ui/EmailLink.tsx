@@ -9,20 +9,18 @@ interface EmailLinkProps {
   /** Human-readable form shown when JavaScript is off, e.g. "name [at] domain [dot] ch". */
   fallbackText: string;
   label?: string;
-  className?: string;
 }
 
 /**
  * A mailto link whose address only exists in the browser after a click. The first click also shows
  * the address as the link text, so visitors whose mail app does not open can still copy it.
  */
-export default function EmailLink({ token, fallbackText, label = 'Email', className }: EmailLinkProps) {
+export default function EmailLink({ token, fallbackText, label = 'Email' }: EmailLinkProps) {
   const [address, setAddress] = useState<string | null>(null);
   return (
     <>
       <a
         href={address ? `mailto:${address}` : '#'}
-        className={address ? `${className ?? ''} normal-case tracking-normal` : className}
         onClick={(event) => {
           if (address) return; // already a real mailto: link
           event.preventDefault();
@@ -33,7 +31,7 @@ export default function EmailLink({ token, fallbackText, label = 'Email', classN
       >
         {address ?? label}
       </a>
-      <noscript>{fallbackText}</noscript>
+      <noscript> ({fallbackText})</noscript>
     </>
   );
 }

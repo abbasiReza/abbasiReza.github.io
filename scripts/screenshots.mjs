@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Screenshots every page at phone, tablet and desktop widths in light and dark themes, into
+ * Screenshots every page at two phone widths, a tablet and a desktop width, in light and dark, into
  * screenshots/<page>-<width>-<theme>.png. Exits 1 if any page logs a console error or scrolls
  * horizontally.
  *
@@ -24,7 +24,8 @@ const PAGES = [
   ['/cv/', 'cv'],
   ['/404.html', '404'],
 ];
-const WIDTHS = [390, 768, 1280];
+// 360 px is the narrowest width the design promises; 390 px is the commonest phone.
+const WIDTHS = [360, 390, 768, 1280];
 const THEMES = ['light', 'dark'];
 
 mkdirSync(outDir, { recursive: true });
@@ -35,14 +36,12 @@ const browser = await chromium.launch();
 try {
   for (const theme of THEMES) {
     for (const width of WIDTHS) {
+      // The site follows the system colour scheme (there is no theme button), so emulating it is enough.
       const context = await browser.newContext({
         viewport: { width, height: 900 },
         colorScheme: theme,
         reducedMotion: 'reduce',
       });
-      await context.addInitScript((value) => {
-        localStorage.setItem('theme-storage', JSON.stringify({ state: { theme: value }, version: 0 }));
-      }, theme);
 
       for (const [path, name] of PAGES) {
         const page = await context.newPage();

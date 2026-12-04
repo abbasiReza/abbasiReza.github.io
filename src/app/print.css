@@ -1,0 +1,169 @@
+/*
+ * On paper for real. The CV page doubles as the printable CV and the generated PDF, which hosts
+ * forward to colleagues: a clean typeset document, with no pen and no highlighter.
+ */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  :root {
+    --paper: #fff;
+    --text: #000;
+    --dim: #000;
+    --ink: #000;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  .sheet {
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .sheet::before,
+  .contents,
+  .updated,
+  .stroke,
+  .tape,
+  [data-print-hide] {
+    display: none !important;
+  }
+
+  .row {
+    display: block;
+  }
+
+  .body {
+    max-width: none;
+  }
+
+  .lead {
+    min-height: 0;
+  }
+
+  /* The pen's words go back into print. */
+  .hand {
+    font-family: var(--font-print), 'Times New Roman', Times, serif;
+    color: #000;
+    transform: none !important;
+  }
+
+  mark {
+    margin: 0;
+    padding: 0;
+    background: none !important;
+  }
+
+  a {
+    text-decoration: none;
+  }
+
+  h1 {
+    margin-bottom: 4pt;
+    font-size: 22pt;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  li {
+    break-inside: avoid;
+  }
+
+  .small {
+    font-size: 9.5pt;
+  }
+
+  /* ----- The CV ----- */
+
+  .cv-body > p:first-child {
+    margin-top: 0;
+  }
+
+  .cv-body p,
+  .cv-body li {
+    font-size: 10pt;
+    line-height: 1.42;
+  }
+
+  /* Section headings: printed, with a rule under them. */
+  .cv-body h2.hand {
+    margin: 11pt 0 3pt;
+    padding-bottom: 2pt;
+    border-bottom: 0.5pt solid #000;
+    font-size: 12.5pt;
+    font-weight: 700;
+  }
+
+  .cv-body h3 {
+    margin-top: 6pt;
+    font-size: 10.5pt;
+  }
+
+  /* The period goes back to the end of its heading's line. An A4 page is narrower than 760 px,
+     so the small-screen rules of the other stylesheets are active here too and are undone. */
+  .when {
+    position: static;
+    float: right;
+    width: auto;
+    margin-top: 0;
+    padding-left: 12pt;
+    font-size: 10pt;
+    font-weight: 400;
+    line-height: inherit;
+  }
+
+  .cv-body ul {
+    margin-top: 3pt;
+  }
+
+  .cv-body ul li {
+    margin: 1.5pt 0;
+  }
+
+  .cv-pubs h3 {
+    margin-top: 7pt;
+  }
+
+  .cv-pubs li {
+    margin-top: 4.5pt;
+  }
+
+  .cv-pubs p,
+  .cv-pubs .cv-pub-title {
+    font-size: 9.8pt;
+    line-height: 1.38;
+  }
+
+  .cv-pubs .legend {
+    margin-top: 5pt;
+  }
+
+  .award {
+    margin-left: 0;
+    font-size: inherit;
+    font-weight: 700;
+  }
+
+  .award::before {
+    content: '· ';
+    font-weight: 400;
+  }
+
+  .cv-links {
+    font-size: 8.5pt;
+  }
+}

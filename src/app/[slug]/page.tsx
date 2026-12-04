@@ -90,5 +90,5 @@ export default async function SlugPage({ params }: { params: Promise<{ slug: str
     notFound();
   }
 
-  return <DynamicPage data={data} />;
+  return <DynamicPage data={data} current={`/${slug}/`} />;
 }

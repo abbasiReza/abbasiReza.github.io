@@ -1,29 +1,28 @@
+import type { ReactNode } from 'react';
 import type { Author } from '@/types/publication';
 
-/** Comma-separated authors; the site owner is emphasised and equal contributors carry a star. */
-export default function AuthorList({ authors }: { authors: Author[] }) {
+interface AuthorListProps {
+  authors: Author[];
+  /** Wraps an author's name, e.g. to highlight what the visitor searched for. */
+  renderName?: (name: string) => ReactNode;
+}
+
+/** Comma-separated authors; the site owner is in bold and equal contributors carry a star. */
+export default function AuthorList({ authors, renderName }: AuthorListProps) {
   return (
-    <span>
+    <>
       {authors.map((author, index) => (
         <span key={`${author.name}-${index}`}>
-          <span
-            className={
-              author.isHighlighted
-                ? 'font-semibold text-foreground underline decoration-accent decoration-2 underline-offset-[3px]'
-                : undefined
-            }
-          >
-            {author.name}
-          </span>
+          <span className={author.isHighlighted ? 'me' : undefined}>{renderName ? renderName(author.name) : author.name}</span>
           {author.isEqualContribution && (
-            <sup className="ml-px text-accent">
+            <>
               <span aria-hidden="true">*</span>
               <span className="sr-only"> (equal contribution)</span>
-            </sup>
+            </>
           )}
           {index < authors.length - 1 && ', '}
         </span>
       ))}
-    </span>
+    </>
   );
 }
